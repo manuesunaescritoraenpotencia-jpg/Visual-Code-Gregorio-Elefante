@@ -1,11 +1,52 @@
 let emocionActual = 'triste';
-let nombreEmocionActual = 'Tristeza';
+let nombreEmocionActual = 'Triste';
 let nivelActual = 1;
 let temporizadorAvance = null;
+let temporizadorConteoDedos = null;
+let temporizadorReinicioMision = null;
 let clicsAcumuladosPC = 0;
 let temporizadorPC = null;
+let ultimoToqueTactilMs = 0;
 
-// Imágenes en assets/images/ para cada emoción/actividad
+// Carpeta real de audios: assets/Audios/
+const RUTA_AUDIOS = 'assets/Audios/';
+
+const AUDIOS_GENERALES = {
+  bienvenida: `${RUTA_AUDIOS}Audio Bienvenida GregorioElefante.wav`,
+  mediacion: `${RUTA_AUDIOS}Audio Padres y mediadores.wav`,
+  intensidad: `${RUTA_AUDIOS}Audio intensidad de la emoción.wav`,
+  recomendaciones: `${RUTA_AUDIOS}Audio recomendaciones experimentosas.wav`,
+  retoFotos: `${RUTA_AUDIOS}Audio reto de las fotos .wav`,
+  retoFotosFinal: `${RUTA_AUDIOS}Audio reto de las fotos final.wav`
+};
+
+// Instrucciones de cada emoción al elegir cómo te sientes / al entrar a juegos
+const AUDIOS_INSTRUCCIONES_EMOCION = {
+  triste:    `${RUTA_AUDIOS}Audio instrucciones tristeza.wav`,
+  bravo:     `${RUTA_AUDIOS}Audio instrucciones bravo.wav`,
+  alegre:    `${RUTA_AUDIOS}Audio instrucciones alegría.wav`,
+  asustado:  `${RUTA_AUDIOS}Audio instrucciones susto.wav`,
+  desagrado: `${RUTA_AUDIOS}Audio instrucciones asco.wav`
+};
+
+// Audios de minijuegos según emoción / juego
+const AUDIOS_MINIJUEGOS = {
+  ducha:    `${RUTA_AUDIOS}Audio asco.wav`,
+  casita:   `${RUTA_AUDIOS}Audio bravo.wav`,
+  burbujas: `${RUTA_AUDIOS}Audio alegría .wav`,
+  caricia:  `${RUTA_AUDIOS}Audio triste .wav`,
+  ritmo:    `${RUTA_AUDIOS}Audio  susto.wav`
+};
+
+// Audios de reto de fotos por emoción
+const AUDIOS_FOTOS_EMOCION = {
+  alegre:    `${RUTA_AUDIOS}Audio reto de las fotos alegría.wav`,
+  triste:    `${RUTA_AUDIOS}Audio reto de las fotos tristeza.wav`,
+  bravo:     `${RUTA_AUDIOS}Audio reto de las fotos rabia.wav`,
+  asustado:  `${RUTA_AUDIOS}Audio reto de las fotos miedo.wav`,
+  desagrado: `${RUTA_AUDIOS}Audio reto de las fotos asco.wav`
+};
+
 const IMAGENES_JUEGO_GREGORIO = {
   ducha:    'assets/images/Gregorio en la ducha.jpg',
   burbujas: 'assets/images/Gregorio haciendo burbujas.jpg',
@@ -14,36 +55,49 @@ const IMAGENES_JUEGO_GREGORIO = {
   ritmo:    'assets/images/Gregorio tocando música.jpg'
 };
 
-// Una actividad principal por emoción con texto natural
-const ACTIVIDAD_POR_EMOCION = {
-  desagrado: {
-    juego: 'ducha',
-    texto: 'Cuando sientes asco puedes tomar una ducha.'
-  },
-  bravo: {
-    juego: 'casita',
-    texto: 'Cuando estás bravo puedes construir con los bloques.'
-  },
-  alegre: {
-    juego: 'burbujas',
-    texto: 'Cuando estás feliz puedes explotar burbujas.'
-  },
-  triste: {
-    juego: 'caricia',
-    texto: 'Cuando estás triste puedes ponerte cremita suave en el spa.'
-  },
-  asustado: {
-    juego: 'ritmo',
-    texto: 'Cuando sientes miedo puedes tocar música para calmarte.'
-  }
+const CARA_BASE_EMOCION = {
+  triste:    'assets/images/Gregorio triste.png',
+  bravo:     'assets/images/Gregorio furioso.png',
+  alegre:    'assets/images/Gregorio feliz.png',
+  asustado:  'assets/images/Gregorio asustado.png',
+  desagrado: 'assets/images/Gregorio desagrado.png'
 };
 
-// 5 emociones para imitar en cámara (tu dibujito de Gregorio)
+const ETIQUETAS_INTENSIDAD = {
+  1: 'Nivel 1 · Un poquito',
+  2: 'Nivel 2 · Bastante',
+  3: 'Nivel 3 · ¡Muy grande!'
+};
+
+const INSTRUCCIONES_JUEGO = {
+  ducha:    'Toca la trompa de Gregorio para lavarte las manos.',
+  casita:   'Toca la pantalla para construir.',
+  burbujas: 'Toca las burbujas para explotarlas.',
+  caricia:  'Desliza en el cuerpo de Gregorio para echarle cremita.',
+  ritmo:    'Toca las 8 notas musicales para que suenen (Do a Do).'
+};
+
+const FRASE_EMOCION_JUEGO = {
+  ducha:    'Cuando sientes asco puedes tomar una ducha.',
+  casita:   'Cuando estás bravo puedes construir con los bloques.',
+  burbujas: 'Cuando estás alegre puedes explotar burbujas.',
+  caricia:  'Cuando estás triste puedes ponerte cremita suave en el spa.',
+  ritmo:    'Cuando estás asustado puedes tocar las 8 notas de Do a Do.'
+};
+
+const JUEGO_POR_EMOCION = {
+  desagrado: 'ducha',
+  bravo:     'casita',
+  alegre:    'burbujas',
+  triste:    'caricia',
+  asustado:  'ritmo'
+};
+
 const FOTOS_GREGORIO_GALERIA = [
-  { id: 'alegre',    nombre: 'Alegría',  guia: 'Imita su carita feliz',    src: 'assets/images/Gregorio feliz.png' },
-  { id: 'triste',    nombre: 'Tristeza', guia: 'Imita su carita triste',   src: 'assets/images/Gregorio triste.png' },
-  { id: 'bravo',     nombre: 'Rabia',    guia: 'Imita su carita de rabia', src: 'assets/images/Gregorio furioso.png' },
-  { id: 'asustado',  nombre: 'Miedo',    guia: 'Imita su carita asustada', src: 'assets/images/Gregorio asustado.png' },
+  { id: 'alegre',    nombre: 'Alegre',   guia: 'Imita su carita alegre',   src: 'assets/images/Gregorio feliz.png' },
+  { id: 'triste',    nombre: 'Triste',   guia: 'Imita su carita triste',   src: 'assets/images/Gregorio triste.png' },
+  { id: 'bravo',     nombre: 'Bravo',    guia: 'Imita su carita bravo',    src: 'assets/images/Gregorio furioso.png' },
+  { id: 'asustado',  nombre: 'Asustado', guia: 'Imita su carita asustado', src: 'assets/images/Gregorio asustado.png' },
   { id: 'desagrado', nombre: 'Asco',     guia: 'Imita su carita de asco',  src: 'assets/images/Gregorio desagrado.png' }
 ];
 
@@ -58,14 +112,13 @@ function obtenerImagenJuego(clave) {
   return cacheImagenesJuego[ruta];
 }
 
-// Estado de actividades
 let juegoActual = 'caricia';
 let animacionJuegoId = null;
 let punteroActivo = false;
-let animoGregorio = 45;
+let progresoMision = 0;
+let misionCompletada = false;
 let tiempoJuego = 0;
 
-// Ducha
 let chorroTrompaFrames = 0;
 let pulsoTrompa = 0;
 let gotasAgua = [];
@@ -73,14 +126,10 @@ let salpicadurasAgua = [];
 let pompasJabon = [];
 let chispasLimpieza = [];
 
-// Burbujas
 let burbujasFlotantes = [];
 let anillosExplosion = [];
-
-// Spa / Crema aplicada con el dedo
 let capasCrema = [];
 
-// Construcciones
 const CONSTRUCCIONES_DISPONIBLES = [
   { nombre: 'Casita', color: '#ffbe0b' },
   { nombre: 'Torre',  color: '#48cae4' },
@@ -89,8 +138,9 @@ const CONSTRUCCIONES_DISPONIBLES = [
 let indiceConstruccionActual = 0;
 let progresoCasita = 0;
 
-// Música / Escala Do a Do
 let audioCtx = null;
+let audioActualRuta = '';
+let audiosActivados = true;
 let notasFlotantes = [];
 let notaActivaBaqueta = 0;
 const ESCALA_DO_OCTAVA = [
@@ -103,17 +153,22 @@ const ESCALA_DO_OCTAVA = [
   { nota: 'Si',  freq: 493.88 },
   { nota: 'Do',  freq: 523.25 }
 ];
+let notasTocadasEnMision = new Set();
 let pulsoNota = new Array(ESCALA_DO_OCTAVA.length).fill(0);
 
-// Estado de cámara y foto
+let simulacionAudioInterval = null;
+let tiempoSimuladoActual = 0;
+const duracionSimuladaTotal = 30;
+let reproduciendoSimulado = false;
+
 let streamCamara = null;
 let animacionCamaraId = null;
 const imagenesGaleriaCargadas = {};
 let fotoGregorioSeleccionadaId = FOTOS_GREGORIO_GALERIA[0].id;
 let imagenGregorioCamara = null;
 let posGregorioCamaraX = 235;
-let posGregorioCamaraY = 200;
-let tamanoGregorioCamara = 105;
+let posGregorioCamaraY = 215;
+let tamanoGregorioCamara = 118;
 let arrastrandoGregorio = false;
 let ultimaFotoDataUrl = '';
 let tiempoCamara = 0;
@@ -121,324 +176,442 @@ let tiempoCamara = 0;
 const RITUALES_POR_EMOCION = {
   triste: {
     1: {
-      titulo: "Ritual 1. La caricia de Gregorio",
-      nivelLabel: "NIVEL 1",
-      etiqueta: "RITUAL 1 · LA CARICIA DE GREGORIO",
-      progreso: "33.3%",
+      titulo: "La caricia de Gregorio",
       resumen: "Pon tu manito con la palma hacia arriba y acaricia tu pulgar suavemente desde la base hasta la punta.",
       proposito: "Ofrecer una experiencia breve de contacto suave y atención corporal.",
       materiales: "Ninguno.",
       pasos: [
-        "Coloca una mano frente a ti con la palma hacia arriba.",
-        "Con el dedo índice de la otra mano, acaricia suavemente el pulgar.",
-        "Recorre el pulgar desde la base hasta la punta.",
-        "Repite en el otro pulgar si quieres."
+        "Pon una mano frente a ti con la palma hacia arriba.",
+        "Con el dedo índice de la otra mano, acaricia suavemente tu pulgar.",
+        "Recorre el pulgar desde la base hasta la punta."
       ],
-      guion: "A veces la tristeza llega despacito. Pon tu manito aquí y, con tu dedito índice, acaricia tu pulgar suavemente.",
+      guion: "Hola, soy Gregorio. Pon tu manito aquí y, con tu dedito índice, acaricia tu pulgar suavemente.",
       acompanamiento: "Validar sin presionar y ofrecer compañía tranquila.",
       imagen: "assets/images/Ritual 1 tristeza.jpg",
-      audio: "audios/tristeza_nivel1.mp3"
+      audio: `${RUTA_AUDIOS}Audio tristeza 1.wav`
     },
     2: {
-      titulo: "Ritual 2. El abrazo de deditos",
-      nivelLabel: "NIVEL 2",
-      etiqueta: "RITUAL 2 · EL ABRAZO DE DEDITOS",
-      progreso: "66.6%",
+      titulo: "El abrazo de deditos",
       resumen: "Acerca tus dos manos frente a tu pecho y entrelaza tus deditos suavemente, sin apretar.",
       proposito: "Ofrecer una experiencia de contacto y contención.",
       materiales: "Ninguno.",
       pasos: [
-        "Acerca las dos manos frente a tu pecho.",
-        "Entrelaza los dedos suavemente.",
-        "Mantén las manos juntas unos segundos si te resulta cómodo.",
-        "Separa los dedos despacio."
+        "Acerca tus dos manos frente a tu pecho.",
+        "Entrelaza tus deditos suavemente.",
+        "Separa tus deditos despacio."
       ],
-      guion: "Vamos a juntar los deditos suavemente, sin apretar, como un pequeño abrazo.",
+      guion: "Vamos a juntar tus deditos suavemente, sin apretar, como un abrazo pequeñito.",
       acompanamiento: "Preguntar antes de abrazar y respetar lo que el niño elija.",
       imagen: "assets/images/Ritual 2 tristeza.jpg",
-      audio: "audios/tristeza_nivel2.mp3"
+      audio: `${RUTA_AUDIOS}Audio tristeza 2.wav`
     },
     3: {
-      titulo: "Ritual 3. El nido de Gregorio",
-      nivelLabel: "NIVEL 3",
-      etiqueta: "RITUAL 3 · EL NIDO DE GREGORIO",
-      progreso: "100%",
-      resumen: "Con un peluche o cojín cerca, envuélvelo con tus manos y saluda cada dedo con tu índice.",
-      proposito: "Facilitar la búsqueda de seguridad y consuelo cuando la tristeza es intensa.",
+      titulo: "El nido de Gregorio",
+      resumen: "Busca un peluche o cojín suave, abrázalo con tus manos y saluda cada dedo con tu índice.",
+      proposito: "Facilitar la búsqueda de seguridad y consuelo cuando estás muy triste.",
       materiales: "Peluche o cojín y adulto de confianza.",
       pasos: [
         "Busca un peluche o cojín suave.",
-        "Envuélvelo con tus manos.",
-        "Saluda cada dedo con tu índice.",
-        "Quédate acompañado el tiempo que necesites."
+        "Abrázalo con tus manos.",
+        "Saluda cada dedo con tu dedito índice."
       ],
-      guion: "Si hoy necesitas consuelo, busca tu peluche o cojín. Yo me quedo aquí contigo.",
+      guion: "Cuando estás muy triste, puedes abrazar tu peluche o cojín. Yo me quedo aquí contigo.",
       acompanamiento: "Ofrecer presencia calmada sin exigir hablar ni dejar de llorar.",
       imagen: "assets/images/Ritual 3 tristeza.jpg",
-      audio: "audios/tristeza_nivel3.mp3"
+      audio: `${RUTA_AUDIOS}Audio tristeza 3.wav`
     }
   },
   bravo: {
     1: {
-      titulo: "Ritual 4. El detective de las manos",
-      nivelLabel: "NIVEL 1",
-      etiqueta: "RITUAL 4 · EL DETECTIVE DE LAS MANOS",
-      progreso: "33.3%",
-      resumen: "Abre tu palma y dibuja una espiral despacio con el índice de la otra mano; luego recorre su contorno.",
-      proposito: "Notar señales tempranas de rabia en el cuerpo.",
+      titulo: "El detective de las manos",
+      resumen: "Abre tu palma y dibuja una espiral despacio con el índice de la otra mano.",
+      proposito: "Notar señales tempranas cuando estás bravo en el cuerpo.",
       materiales: "Ninguno.",
       pasos: [
         "Abre una mano y mira tu palma.",
-        "Dibuja una espiral despacio con el otro índice.",
-        "Recorre el borde de la palma."
+        "Dibuja una espiral despacio con tu otro índice.",
+        "Recorre el borde de tu palma."
       ],
-      guion: "Cuando llega la rabia, nuestras manos nos avisan. Dibujemos una espiral suave en la palma.",
+      guion: "Cuando estás bravo, tus manos te avisan. Dibujemos una espiral suave en tu palma.",
       acompanamiento: "Ayudar a nombrar lo que pasó sin pedir explicaciones largas.",
       imagen: "assets/images/Ritual 1 rabia.jpg",
-      audio: "audios/rabia_nivel1.mp3"
+      audio: `${RUTA_AUDIOS}Audio bravo 1.wav`
     },
     2: {
-      titulo: "Ritual 5. La fábrica de plastilina",
-      nivelLabel: "NIVEL 2",
-      etiqueta: "RITUAL 5 · LA FÁBRICA DE PLASTILINA",
-      progreso: "66.6%",
-      resumen: "Aplasta suavemente la plastilina con tus dedos, haz huequitos con los pulgares y crea algo nuevo.",
+      titulo: "La fábrica de plastilina",
+      resumen: "Aplasta suavemente la plastilina con tus dedos y haz huequitos con los pulgares.",
       proposito: "Canalizar energía con las manos de forma segura.",
       materiales: "Plastilina blanda.",
       pasos: [
-        "Toma un trozo de plastilina.",
-        "Aplástala con los dedos.",
-        "Haz huequitos con los pulgares y dale forma."
+        "Toma un trocito de plastilina.",
+        "Aplástala con tus dedos.",
+        "Haz huequitos con tus pulgares."
       ],
-      guion: "Usa tus manos con la plastilina para transformar esa energía en algo que tú elijas.",
+      guion: "Usa tus manos con esta plastilina para apretar y hacer huequitos.",
       acompanamiento: "Ofrecer alternativas blandas si la textura no agrada.",
       imagen: "assets/images/Ritual 2 rabia.jpg",
-      audio: "audios/rabia_nivel2.mp3"
+      audio: `${RUTA_AUDIOS}Audio bravo 2.wav`
     },
     3: {
-      titulo: "Ritual 6. El volcán encuentra una salida",
-      nivelLabel: "NIVEL 3",
-      etiqueta: "RITUAL 6 · EL VOLCÁN ENCUENTRA UNA SALIDA",
-      progreso: "100%",
-      resumen: "Apoya palmas y dedos en un cojín firme, empuja suavemente unos segundos y suelta.",
-      proposito: "Cuidar la seguridad cuando hay mucha activación.",
+      titulo: "El volcán encuentra una salida",
+      resumen: "Apoya tus palmas y dedos en un cojín firme, empuja suavemente unos segundos y suelta.",
+      proposito: "Cuidar la seguridad cuando estás muy bravo.",
       materiales: "Cojín firme y adulto acompañante.",
       pasos: [
-        "Apoya las manos en un cojín firme.",
+        "Apoya tus manos en un cojín firme.",
         "Empuja suavemente unos segundos.",
-        "Suelta y haz una pausa."
+        "Suelta las manos y haz una pausa."
       ],
-      guion: "Si tienes mucha fuerza acumulada, empujemos este cojín con cuidado y luego soltamos.",
-      acompanamiento: "Priorizar siempre la seguridad y hablar con calma y pocas palabras.",
+      guion: "Si estás muy bravo por dentro, pon tus manos en este cojín y empuja con cuidado.",
+      acompanamiento: "Priorizar siempre la seguridad y hablar con calma.",
       imagen: "assets/images/Ritual 3 rabia.jpg",
-      audio: "audios/rabia_nivel3.mp3"
+      audio: `${RUTA_AUDIOS}Audio bravo 3.wav`
     }
   },
   alegre: {
     1: {
-      titulo: "Ritual 7. El saludo de los cinco amigos",
-      nivelLabel: "NIVEL 1",
-      etiqueta: "RITUAL 7 · SALUDO DE LOS CINCO AMIGOS",
-      progreso: "33.3%",
-      resumen: "Abre los cinco dedos, haz que saluden y toca suavemente cada uno con tu pulgar.",
-      proposito: "Expresar la alegría con movimiento.",
+      titulo: "El saludo de los cinco amigos",
+      resumen: "Abre tus cinco dedos, haz que saluden y toca suavemente cada uno con tu pulgar.",
+      proposito: "Expresar cuando estás alegre con movimiento.",
       materiales: "Ninguno.",
       pasos: [
-        "Abre los cinco dedos.",
+        "Abre tus cinco dedos.",
         "Haz que saluden.",
-        "Toca cada uno con el pulgar."
+        "Toca cada dedito con tu pulgar."
       ],
-      guion: "Tus cinco deditos están contentos hoy. Haz que saluden y cuenten qué te alegró.",
-      acompanamiento: "Acompañar y compartir la alegría del niño.",
+      guion: "¡Qué chévere estar alegre! Abre tus cinco deditos y toca cada uno con tu pulgar.",
+      acompanamiento: "Acompañar y compartir cuando el niño está alegre.",
       imagen: "assets/images/Ritual alegría 1.jpg",
-      audio: "audios/alegria_nivel1.mp3"
+      audio: `${RUTA_AUDIOS}Audio alegría 1.wav`
     },
     2: {
-      titulo: "Ritual 8. La orquesta de los dedos",
-      nivelLabel: "NIVEL 2",
-      etiqueta: "RITUAL 8 · LA ORQUESTA DE LOS DEDOS",
-      progreso: "66.6%",
-      resumen: "Pon tus manos sobre una mesa, toca con los dedos uno a uno e inventa un ritmo corto.",
+      titulo: "La orquesta de los dedos",
+      resumen: "Pon tus manos sobre una mesa, toca con tus dedos uno a uno e inventa un ritmo corto.",
       proposito: "Organizar la energía mediante ritmo.",
       materiales: "Una mesa.",
       pasos: [
-        "Apoya las manos sobre la mesa.",
+        "Apoya tus manos sobre la mesa.",
         "Toca con cada dedo uno a uno.",
         "Inventa un ritmo corto."
       ],
-      guion: "Hagamos un ritmo suave con los deditos sobre la mesa.",
+      guion: "Vamos a hacer música con tus deditos sobre la mesa.",
       acompanamiento: "Seguir el ritmo y facilitar transiciones tranquilas.",
       imagen: "assets/images/Ritual 2 alegría.jpg",
-      audio: "audios/alegria_nivel2.mp3"
+      audio: `${RUTA_AUDIOS}Audio alegría 2.wav`
     },
     3: {
-      titulo: "Ritual 9. La misión de los exploradores",
-      nivelLabel: "NIVEL 3",
-      etiqueta: "RITUAL 9 · MISIÓN DE EXPLORADORES",
-      progreso: "100%",
-      resumen: "Camina por un camino corto y seguro y, al llegar, junta el pulgar con el índice y los demás dedos.",
+      titulo: "La misión de los exploradores",
+      resumen: "Camina por un camino corto y seguro y, al llegar, junta tu pulgar con cada dedo.",
       proposito: "Canalizar energía alta con un recorrido breve.",
       materiales: "Espacio despejado.",
       pasos: [
-        "Camina por el espacio indicado.",
-        "Al llegar, junta pulgar con índice.",
+        "Camina hasta el lugar que te indiquen.",
+        "Junta tu pulgar con tu índice.",
         "Toca los demás dedos uno por uno."
       ],
-      guion: "Caminemos hasta el punto marcado y juntamos los deditos al llegar.",
+      guion: "Caminemos hasta el punto marcado y junta tu pulgar con cada dedito.",
       acompanamiento: "Mantener el recorrido seguro y breve.",
       imagen: "assets/images/Ritual 3 alegría.jpg",
-      audio: "audios/alegria_nivel3.mp3"
+      audio: `${RUTA_AUDIOS}Audio alegría 3.wav`
     }
   },
   asustado: {
     1: {
-      titulo: "Ritual 10. Los dedos amigos",
-      nivelLabel: "NIVEL 1",
-      etiqueta: "RITUAL 10 · LOS DEDOS AMIGOS",
-      progreso: "33.3%",
-      resumen: "Junta la punta del pulgar con la del índice, sepáralos despacio y vuelve a juntarlos.",
-      proposito: "Dar un punto de atención sencillo ante el miedo.",
+      titulo: "Los dedos amigos",
+      resumen: "Junta la punta de tu pulgar con la de tu índice, sepáralos despacio y vuelve a juntarlos.",
+      proposito: "Dar un punto de atención sencillo cuando estás asustado.",
       materiales: "Ninguno.",
       pasos: [
-        "Junta pulgar e índice.",
+        "Junta tu pulgar y tu índice.",
         "Sepáralos despacio.",
         "Vuélvelos a juntar."
       ],
-      guion: "Juntamos el pulgar y el índice despacio, y miramos a nuestro alrededor con calma.",
+      guion: "Si estás un poquito asustado, junta tu pulgar y tu índice despacio.",
       acompanamiento: "Escuchar qué asustó y retirar si hay peligro real.",
       imagen: "assets/images/Ritual 1 miedo.jpg",
-      audio: "audios/miedo_nivel1.mp3"
+      audio: `${RUTA_AUDIOS}Audio susto 1.wav`
     },
     2: {
-      titulo: "Ritual 11. La casita protectora",
-      nivelLabel: "NIVEL 2",
-      etiqueta: "RITUAL 11 · LA CASITA PROTECTORA",
-      progreso: "66.6%",
+      titulo: "La casita protectora",
       resumen: "Acerca tus dos manos con las palmas enfrentadas y une las puntas de los dedos como un techito.",
       proposito: "Representar un lugar o persona de confianza.",
       materiales: "Ninguno.",
       pasos: [
-        "Enfrenta las dos palmas.",
-        "Une las puntas de los dedos como un techo.",
-        "Piensa dónde o con quién te sientes seguro."
+        "Pon tus dos manos frente a frente.",
+        "Une las puntas de tus dedos como un techito.",
+        "Piensa dónde te sientes seguro."
       ],
-      guion: "Formemos un techito con las manos y pensemos con quién nos sentimos seguros.",
-      acompanamiento: "Brindar protección real y explicaciones claras si algo asusta.",
+      guion: "Armemos un techito con tus manos y piensa en un lugar seguro.",
+      acompanamiento: "Brindar protección real y explicaciones claras.",
       imagen: "assets/images/Ritual 2 miedo.jpg",
-      audio: "audios/miedo_nivel2.mp3"
+      audio: `${RUTA_AUDIOS}Audio susto 2.wav`
     },
     3: {
-      titulo: "Ritual 12. El camino hacia alguien de confianza",
-      nivelLabel: "NIVEL 3",
-      etiqueta: "RITUAL 12 · CAMINO A ALGUIEN DE CONFIANZA",
-      progreso: "100%",
-      resumen: "Toca tu palma con tu dedito índice como señal de ayuda y ve con tu adulto de confianza.",
-      proposito: "Pedir apoyo cuando el miedo es grande.",
+      titulo: "El camino hacia alguien de confianza",
+      resumen: "Toca tu palma con tu dedito índice y ve con tu adulto de confianza.",
+      proposito: "Pedir apoyo cuando estás muy asustado.",
       materiales: "Adulto de confianza.",
       pasos: [
-        "Toca tu palma con el índice.",
+        "Toca tu palma con tu dedito índice.",
         "Acércate a un adulto de confianza.",
-        "Pide ayuda a tu manera."
+        "Pide ayuda como tú prefieras."
       ],
-      guion: "Cuando el miedo es grande, puedes buscar a alguien que te cuide y pedir ayuda.",
+      guion: "Cuando estás muy asustado, toca tu palma y ve con alguien que te cuide.",
       acompanamiento: "Acercarse con calma, ponerse a su altura y proteger.",
       imagen: "assets/images/Ritual 3 miedo.jpg",
-      audio: "audios/miedo_nivel3.mp3"
+      audio: `${RUTA_AUDIOS}Audio susto 3.wav`
     }
   },
   desagrado: {
     1: {
-      titulo: "Ritual 13. Mi dedo dice «no, gracias»",
-      nivelLabel: "NIVEL 1",
-      etiqueta: "RITUAL 13 · MI DEDO DICE «NO, GRACIAS»",
-      progreso: "33.3%",
-      resumen: "Levanta tu dedo índice, muévelo suavemente de un lado a otro y di «No, gracias» o «No me gusta».",
+      titulo: "Mi dedo dice «no, gracias»",
+      resumen: "Levanta tu dedo índice, muévelo suavemente de un lado a otro y di «No, gracias».",
       proposito: "Expresar rechazo con claridad y respeto.",
       materiales: "Ninguno.",
       pasos: [
-        "Levanta el dedo índice.",
+        "Levanta tu dedo índice.",
         "Muévelo suave de un lado a otro.",
         "Di «No, gracias» o «No me gusta»."
       ],
-      guion: "Si algo no te gusta, puedes levantar tu dedito y decir «No, gracias».",
+      guion: "Si sientes asco o algo no te gusta, levanta tu dedito índice y di «No, gracias».",
       acompanamiento: "Respetar el rechazo sin obligar a probar o tocar.",
       imagen: "assets/images/Ritual 1 desagrado.jpg",
-      audio: "audios/asco_nivel1.mp3"
+      audio: `${RUTA_AUDIOS}Audio asco 1.wav`
     },
     2: {
-      titulo: "Ritual 14. Los deditos exploradores se alejan",
-      nivelLabel: "NIVEL 2",
-      etiqueta: "RITUAL 14 · LOS DEDITOS SE ALEJAN",
-      progreso: "66.6%",
-      resumen: "Pon índice y medio como dos piernas sobre tu palma y hazlos caminar hacia el borde para alejarse.",
+      titulo: "Los deditos exploradores se alejan",
+      resumen: "Pon tu índice y medio como dos piernas sobre tu palma y hazlos caminar hacia el borde.",
       proposito: "Practicar tomar distancia de lo que incomoda.",
       materiales: "Ninguno.",
       pasos: [
-        "Abre una palma.",
-        "Pon índice y medio como dos piernas.",
-        "Camina hacia el borde para alejarte."
+        "Abre tu palma.",
+        "Pon tu dedo índice y medio como dos piernas.",
+        "Hazlos caminar hacia el borde."
       ],
-      guion: "Si algo te incomoda, tus deditos pueden caminar hacia el borde y tomar distancia.",
+      guion: "Si algo te da asco o incomoda, haz caminar dos deditos lejos de ahí.",
       acompanamiento: "Retirar el estímulo desagradable cuando sea posible.",
       imagen: "assets/images/Ritual 2 desagrado.jpg",
-      audio: "audios/asco_nivel2.mp3"
+      audio: `${RUTA_AUDIOS}Audio asco 2.wav`
     },
     3: {
-      titulo: "Ritual 15. La misión de las manos limpias",
-      nivelLabel: "NIVEL 3",
-      etiqueta: "RITUAL 15 · MISIÓN DE LAS MANOS LIMPIAS",
-      progreso: "100%",
+      titulo: "Las manos limpias",
       resumen: "Si tus manos están sucias, usa agua y jabón: frota palmas, dorso, entre los dedos y yemas; luego seca.",
-      proposito: "Atender el asco cuando hay suciedad real.",
+      proposito: "Atender cuando sientes asco por suciedad real.",
       materiales: "Agua, jabón y toalla.",
       pasos: [
-        "Moja las manos y aplica jabón.",
+        "Moja tus manos y pon jabón.",
         "Frota palmas, dorso, entre dedos y yemas.",
-        "Enjuaga y seca bien."
+        "Enjuaga y sécalas bien."
       ],
-      guion: "Si tocaste algo que te dio asco o ensució tus manos, lavémoslas con calma y sécalas.",
-      acompanamiento: "Usar solo cuando haya suciedad real, sin volverlo repetitivo.",
+      guion: "Si tocaste algo que ensució tus manos, lavémoslas con agua y jabón.",
+      acompanamiento: "Usar solo cuando haya suciedad real.",
       imagen: "assets/images/Ritual 3 desagrado.jpg",
-      audio: "audios/asco_nivel3.mp3"
+      audio: `${RUTA_AUDIOS}Audio asco 3.wav`
     }
   }
 };
 
-function irA(idPantalla) {
-  clearTimeout(temporizadorAvance);
-  cancelAnimationFrame(animacionJuegoId);
-  if (idPantalla !== 'pantalla-camara') {
-    detenerCamaraElefante();
+// ========================================================
+// PONER Y QUITAR AUDIOS (.WAV) A VOLUNTAD
+// ========================================================
+function actualizarEstadoBotonesAudio(estaSonando) {
+  document.querySelectorAll('[data-audio-btn]').forEach(btn => {
+    const esEste = btn.getAttribute('data-audio-activo') === 'true';
+    if (estaSonando && esEste) {
+      btn.classList.add('sonando');
+      if (btn.dataset.textoPausar) {
+        btn.textContent = btn.dataset.textoPausar;
+      }
+    } else {
+      btn.classList.remove('sonando');
+      if (btn.dataset.textoNormal) {
+        btn.textContent = btn.dataset.textoNormal;
+      }
+    }
+  });
+}
+
+function detenerNarracion() {
+  const audioNar = document.getElementById('audio-narracion-gregorio');
+  if (audioNar) {
+    audioNar.pause();
+    audioNar.currentTime = 0;
   }
+  audioActualRuta = '';
+  document.querySelectorAll('[data-audio-btn]').forEach(btn => {
+    btn.setAttribute('data-audio-activo', 'false');
+  });
+  actualizarEstadoBotonesAudio(false);
+}
+
+// Si ya está sonando ese mismo audio, lo quita/pausa; si no, lo pone.
+function alternarNarracion(rutaWav, botonPresionado = null) {
+  if (!audiosActivados || !rutaWav) return;
+  const audioNar = document.getElementById('audio-narracion-gregorio');
+  if (!audioNar) return;
+
+  detenerReproductorRitual();
+
+  const rutaCodificada = encodeURI(rutaWav);
+  const esElMismo = audioActualRuta === rutaCodificada;
+
+  document.querySelectorAll('[data-audio-btn]').forEach(btn => {
+    btn.setAttribute('data-audio-activo', botonPresionado && btn === botonPresionado ? 'true' : 'false');
+  });
+
+  if (esElMismo && !audioNar.paused) {
+    audioNar.pause();
+    actualizarEstadoBotonesAudio(false);
+    return;
+  }
+
+  if (!esElMismo) {
+    audioNar.pause();
+    audioNar.currentTime = 0;
+    audioActualRuta = rutaCodificada;
+    audioNar.src = rutaCodificada;
+    audioNar.load();
+  }
+
+  audioNar.onended = () => {
+    actualizarEstadoBotonesAudio(false);
+  };
+
+  audioNar.play().then(() => {
+    actualizarEstadoBotonesAudio(true);
+  }).catch(err => {
+    console.warn('No se pudo reproducir el audio:', rutaCodificada, err);
+    actualizarEstadoBotonesAudio(false);
+  });
+}
+
+function toggleTodosLosAudios() {
+  audiosActivados = !audiosActivados;
+  if (!audiosActivados) {
+    detenerNarracion();
+    detenerReproductorRitual();
+  }
+  return audiosActivados;
+}
+
+function reproducirAudioInicio(btn = null) {
+  alternarNarracion(AUDIOS_GENERALES.bienvenida, btn);
+}
+
+function reproducirAudioMediacion(btn = null) {
+  alternarNarracion(AUDIOS_GENERALES.mediacion, btn);
+}
+
+function reproducirInstruccionDedos(btn = null) {
+  const ruta = AUDIOS_INSTRUCCIONES_EMOCION[emocionActual] || AUDIOS_GENERALES.intensidad;
+  alternarNarracion(ruta, btn);
+}
+
+function reproducirIntroJuegos(btn = null) {
+  alternarNarracion(AUDIOS_GENERALES.recomendaciones, btn);
+}
+
+function reproducirAudioJuegoActual(btn = null) {
+  alternarNarracion(AUDIOS_MINIJUEGOS[juegoActual], btn);
+}
+
+function reproducirIntroFotos(btn = null) {
+  alternarNarracion(AUDIOS_GENERALES.retoFotos, btn);
+}
+
+function reproducirAudioFotoActual(btn = null) {
+  alternarNarracion(AUDIOS_FOTOS_EMOCION[fotoGregorioSeleccionadaId], btn);
+}
+
+// ========================================================
+// BLOQUEOS Y NAVEGACIÓN
+// ========================================================
+function activarBloqueosMovilYCopia() {
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('dragstart', e => e.preventDefault());
+  document.addEventListener('touchmove', e => {
+    const dentroDeFicha = e.target && e.target.closest && e.target.closest('.tarjeta-ficha');
+    if (!dentroDeFicha) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+}
+
+function detenerReproductorRitual() {
+  clearInterval(simulacionAudioInterval);
+  simulacionAudioInterval = null;
+  reproduciendoSimulado = false;
 
   const reproductor = document.getElementById('mi-audio-gregorio');
   if (reproductor) {
     reproductor.pause();
     reproductor.currentTime = 0;
   }
+  tiempoSimuladoActual = 0;
+  actualizarBarraReproductor(0, duracionSimuladaTotal);
+
   const btnPlay = document.getElementById('btn-play');
   if (btnPlay) btnPlay.textContent = '▶';
+  const estadoAudio = document.getElementById('estado-audio-futuro');
+  if (estadoAudio) estadoAudio.textContent = 'En pausa';
+}
+
+function prepararPantallaRitual() {
+  const infoRitual = obtenerRitualActivo();
+  const badge = document.getElementById('badge-ritual-emocion');
+  const titulo = document.getElementById('titulo-ritual-actual');
+  const desc = document.getElementById('descripcion-ritual-fisico');
+  const imgRitual = document.getElementById('img-ritual-gregorio');
+
+  if (badge) badge.textContent = nombreEmocionActual.toUpperCase();
+  if (titulo) titulo.textContent = infoRitual.titulo;
+  if (desc) desc.textContent = infoRitual.resumen;
+  if (imgRitual && infoRitual.imagen) {
+    imgRitual.src = encodeURI(infoRitual.imagen);
+  }
+}
+
+function irA(idPantalla) {
+  clearTimeout(temporizadorAvance);
+  clearTimeout(temporizadorConteoDedos);
+  clearTimeout(temporizadorReinicioMision);
+  cancelAnimationFrame(animacionJuegoId);
+  detenerNarracion();
+  detenerReproductorRitual();
+  if (idPantalla !== 'pantalla-camara') {
+    detenerCamaraElefante();
+  }
+
+  if (idPantalla === 'pantalla-ritual') {
+    prepararPantallaRitual();
+  }
 
   cerrarModalFicha();
+  cerrarModalMediacion();
   document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('activa'));
   const destino = document.getElementById(idPantalla);
   if (destino) destino.classList.add('activa');
+
+  if (idPantalla === 'pantalla-dedos') {
+    configurarZonaTactilCaminito();
+  }
+}
+
+function abrirModalMediacion() {
+  const modal = document.getElementById('modal-mediacion-adultos');
+  if (modal) modal.classList.remove('oculto');
+}
+
+function cerrarModalMediacion(event) {
+  if (!event || event.target.id === 'modal-mediacion-adultos') {
+    detenerNarracion();
+    const modal = document.getElementById('modal-mediacion-adultos');
+    if (modal) modal.classList.add('oculto');
+  }
 }
 
 function tocarGregorioInicio() {
   const imagen = document.getElementById('img-gregorio-inicio');
-  const burbuja = document.getElementById('burbuja-saludo');
-
-  const saludos = [
-    "Hola, soy Gregorio, un elefante científico de Tanzania. Estoy aquí para ayudarte con lo que sientes.",
-    "Me gusta investigar cómo se sienten las personas cuando están tristes, bravas o contentas.",
-    "Toca el botón de abajo cuando quieras comenzar."
-  ];
-
-  if (burbuja) {
-    burbuja.textContent = saludos[Math.floor(Math.random() * saludos.length)];
-  }
-
   if (imagen) {
     imagen.classList.remove('salto-gregorio');
     void imagen.offsetWidth;
@@ -446,12 +619,38 @@ function tocarGregorioInicio() {
   }
 }
 
+function actualizarCaraIntensidad(cantidad, mostrarInicial = false) {
+  const imgCara = document.getElementById('img-cara-intensidad');
+  const etiqueta = document.getElementById('etiqueta-intensidad-dedos');
+  if (!imgCara) return;
+
+  const rutaBase = CARA_BASE_EMOCION[emocionActual] || CARA_BASE_EMOCION.triste;
+  imgCara.src = encodeURI(rutaBase);
+  imgCara.alt = `Gregorio ${nombreEmocionActual} nivel ${cantidad}`;
+
+  imgCara.classList.remove('nivel-1', 'nivel-2', 'nivel-3', 'salto-gregorio');
+  void imgCara.offsetWidth;
+  imgCara.classList.add(`nivel-${cantidad}`, 'salto-gregorio');
+
+  if (etiqueta) {
+    etiqueta.textContent = mostrarInicial
+      ? '1 dedo = poquito · 3 = ¡mucho!'
+      : (ETIQUETAS_INTENSIDAD[cantidad] || `Nivel ${cantidad}`);
+  }
+}
+
 function seleccionarEmocion(clave, nombreBonito) {
   emocionActual = clave;
   nombreEmocionActual = nombreBonito;
+  nivelActual = 1;
+  clicsAcumuladosPC = 0;
 
   document.getElementById('badge-emocion').textContent = nombreBonito.toUpperCase();
   document.getElementById('numero-dedos').textContent = '?';
+  const subguia = document.getElementById('subguia-como-poner-dedos');
+  if (subguia) subguia.textContent = 'Haz clic o pon 1, 2 o 3 dedos en el caminito';
+
+  actualizarCaraIntensidad(1, true);
   limpiarHuellasCamino();
 
   irA('pantalla-dedos');
@@ -462,21 +661,23 @@ function crearHuellaElefanteSVG(indice) {
   huella.className = 'huella-caminito';
 
   const posicionesCamino = [
-    { x: 75,  y: 145 },
-    { x: 180, y: 95  },
-    { x: 280, y: 145 }
+    { x: 68,  y: 132 },
+    { x: 162, y: 82  },
+    { x: 256, y: 132 }
   ];
 
-  const pos = posicionesCamino[indice] || { x: 180, y: 120 };
+  const pos = posicionesCamino[indice] || { x: 162, y: 108 };
   huella.style.left = pos.x + 'px';
   huella.style.top = pos.y + 'px';
 
   huella.innerHTML = `
-    <svg viewBox="0 0 100 100" width="56" height="56">
-      <ellipse cx="50" cy="62" rx="26" ry="22" fill="#ffd166" stroke="#fb8500" stroke-width="4"/>
-      <circle cx="26" cy="35" r="10" fill="#ffd166" stroke="#fb8500" stroke-width="3.5"/>
-      <circle cx="50" cy="26" r="11" fill="#ffd166" stroke="#fb8500" stroke-width="3.5"/>
-      <circle cx="74" cy="35" r="10" fill="#ffd166" stroke="#fb8500" stroke-width="3.5"/>
+    <svg viewBox="0 0 110 110" width="64" height="64">
+      <path d="M24 88 C18 72, 22 44, 34 34 C44 26, 66 26, 76 34 C88 44, 92 72, 86 88 C74 96, 36 96, 24 88 Z"
+            fill="#ffd166" stroke="#c86d00" stroke-width="4.5" stroke-linejoin="round"/>
+      <ellipse cx="55" cy="67" rx="20" ry="14" fill="#ffe8a3" stroke="#d97706" stroke-width="2.5"/>
+      <path d="M31 36 C33 27, 42 27, 44 35 Z" fill="#fffdf7" stroke="#c86d00" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M49 32 C51 23, 59 23, 61 32 Z" fill="#fffdf7" stroke="#c86d00" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M66 35 C68 27, 77 27, 79 36 Z" fill="#fffdf7" stroke="#c86d00" stroke-width="3" stroke-linejoin="round"/>
     </svg>
   `;
   return huella;
@@ -485,13 +686,351 @@ function crearHuellaElefanteSVG(indice) {
 function limpiarHuellasCamino() {
   const contenedor = document.getElementById('huellas-camino');
   if (contenedor) contenedor.innerHTML = '';
-  const textoGuia = document.getElementById('texto-guia-camino');
-  if (textoGuia) textoGuia.style.display = 'block';
 }
 
 function obtenerRitualActivo() {
   const grupo = RITUALES_POR_EMOCION[emocionActual] || RITUALES_POR_EMOCION['triste'];
   return grupo[nivelActual] || grupo[1];
+}
+
+function aplicarPasoConteoDedos(paso, nivelFinal, contenedorHuellas) {
+  const numEl = document.getElementById('numero-dedos');
+  const orbeEl = document.getElementById('orbe-contador-dedos');
+  const subguia = document.getElementById('subguia-como-poner-dedos');
+
+  if (numEl) numEl.textContent = paso;
+  if (orbeEl) {
+    orbeEl.classList.remove('conteo-pulso');
+    void orbeEl.offsetWidth;
+    orbeEl.classList.add('conteo-pulso');
+  }
+  if (subguia) {
+    subguia.textContent = paso === 1 ? '1 dedo' : `${paso} dedos`;
+  }
+
+  actualizarCaraIntensidad(paso, false);
+
+  if (contenedorHuellas) {
+    contenedorHuellas.appendChild(crearHuellaElefanteSVG(paso - 1));
+  }
+  reproducirSonidoHuellita(paso - 1, nivelFinal);
+
+  if (paso === nivelFinal) {
+    prepararPantallaRitual();
+    clearTimeout(temporizadorAvance);
+    temporizadorAvance = setTimeout(() => {
+      irA('pantalla-ritual');
+    }, 1500);
+  }
+}
+
+function registrarCaminoDedos(cantidad) {
+  if (navigator.vibrate) {
+    navigator.vibrate(45);
+  }
+
+  clearTimeout(temporizadorConteoDedos);
+  clearTimeout(temporizadorAvance);
+
+  nivelActual = Math.min(Math.max(cantidad, 1), 3);
+
+  const contenedor = document.getElementById('huellas-camino');
+  if (contenedor) contenedor.innerHTML = '';
+
+  for (let paso = 1; paso <= nivelActual; paso++) {
+    const retraso = (paso - 1) * 165;
+    temporizadorConteoDedos = setTimeout(() => {
+      aplicarPasoConteoDedos(paso, nivelActual, contenedor);
+    }, retraso);
+  }
+}
+
+function procesarInteraccionCaminito(cantidadDedos) {
+  const ahora = Date.now();
+  if (ahora - ultimoToqueTactilMs < 350 && cantidadDedos === 1) {
+    return;
+  }
+  if (cantidadDedos > 1) {
+    ultimoToqueTactilMs = ahora;
+    clicsAcumuladosPC = 0;
+    registrarCaminoDedos(Math.min(cantidadDedos, 3));
+    return;
+  }
+  if (clicsAcumuladosPC === 0 || clicsAcumuladosPC >= 3) {
+    clicsAcumuladosPC = 0;
+  }
+  clicsAcumuladosPC++;
+  registrarCaminoDedos(clicsAcumuladosPC);
+
+  clearTimeout(temporizadorPC);
+  temporizadorPC = setTimeout(() => {
+    clicsAcumuladosPC = 0;
+  }, 1600);
+}
+
+function configurarZonaTactilCaminito() {
+  const zonaTactil = document.getElementById('zona-tactil');
+  if (!zonaTactil || zonaTactil.dataset.listo) return;
+  zonaTactil.dataset.listo = '1';
+
+  zonaTactil.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    ultimoToqueTactilMs = Date.now();
+    const dedos = e.touches && e.touches.length ? Math.min(e.touches.length, 3) : 1;
+    procesarInteraccionCaminito(dedos);
+  }, { passive: false });
+
+  zonaTactil.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (Date.now() - ultimoToqueTactilMs < 450) return;
+    procesarInteraccionCaminito(1);
+  });
+}
+
+// ========================================================
+// REPRODUCTOR EN RITUALES (PONER Y QUITAR CON ▶ / ⏸)
+// ========================================================
+function formatearSegundos(seg) {
+  const s = Math.max(0, Math.floor(seg));
+  const min = Math.floor(s / 60);
+  const resto = s % 60;
+  return `${min}:${resto < 10 ? '0' : ''}${resto}`;
+}
+
+function actualizarBarraReproductor(actual, total) {
+  const dur = total && isFinite(total) && total > 0 ? total : duracionSimuladaTotal;
+  const pct = Math.min(100, Math.max(0, (actual / dur) * 100));
+  const barra = document.getElementById('barra-tiempo-audio');
+  const tActual = document.getElementById('tiempo-actual-audio');
+  const tTotal = document.getElementById('tiempo-total-audio');
+
+  if (barra) barra.style.width = `${pct}%`;
+  if (tActual) tActual.textContent = formatearSegundos(actual);
+  if (tTotal) tTotal.textContent = formatearSegundos(dur);
+}
+
+function iniciarRelojSimulado() {
+  clearInterval(simulacionAudioInterval);
+  reproduciendoSimulado = true;
+  const btnPlay = document.getElementById('btn-play');
+  if (btnPlay) btnPlay.textContent = '⏸';
+
+  simulacionAudioInterval = setInterval(() => {
+    tiempoSimuladoActual += 0.25;
+    if (tiempoSimuladoActual >= duracionSimuladaTotal) {
+      tiempoSimuladoActual = 0;
+      reproduciendoSimulado = false;
+      clearInterval(simulacionAudioInterval);
+      if (btnPlay) btnPlay.textContent = '▶';
+      const estadoAudio = document.getElementById('estado-audio-futuro');
+      if (estadoAudio) estadoAudio.textContent = 'En pausa';
+    }
+    actualizarBarraReproductor(tiempoSimuladoActual, duracionSimuladaTotal);
+  }, 250);
+}
+
+function toggleAudioPropio() {
+  if (!audiosActivados) return;
+  detenerNarracion();
+  const reproductor = document.getElementById('mi-audio-gregorio');
+  const boton = document.getElementById('btn-play');
+  const estadoAudio = document.getElementById('estado-audio-futuro');
+  const infoRitual = obtenerRitualActivo();
+
+  if (!reproductor) return;
+
+  const rutaCodificada = infoRitual.audio ? encodeURI(infoRitual.audio) : '';
+
+  if (reproductor.getAttribute('data-track') !== rutaCodificada) {
+    reproductor.src = rutaCodificada;
+    reproductor.setAttribute('data-track', rutaCodificada);
+    reproductor.onloadedmetadata = () => {
+      actualizarBarraReproductor(reproductor.currentTime, reproductor.duration);
+    };
+    reproductor.ontimeupdate = () => {
+      actualizarBarraReproductor(reproductor.currentTime, reproductor.duration);
+    };
+    reproductor.onended = () => {
+      if (boton) boton.textContent = '▶';
+      if (estadoAudio) estadoAudio.textContent = 'En pausa';
+      actualizarBarraReproductor(0, reproductor.duration);
+    };
+  }
+
+  if (!reproductor.paused) {
+    reproductor.pause();
+    if (boton) boton.textContent = '▶';
+    if (estadoAudio) estadoAudio.textContent = 'En pausa';
+    return;
+  }
+
+  if (reproduciendoSimulado) {
+    reproduciendoSimulado = false;
+    clearInterval(simulacionAudioInterval);
+    if (boton) boton.textContent = '▶';
+    if (estadoAudio) estadoAudio.textContent = 'En pausa';
+    return;
+  }
+
+  reproductor.play().then(() => {
+    if (boton) boton.textContent = '⏸';
+    if (estadoAudio) estadoAudio.textContent = 'Reproduciendo';
+  }).catch(() => {
+    if (estadoAudio) estadoAudio.textContent = 'Reproduciendo';
+    iniciarRelojSimulado();
+  });
+}
+
+function retrocederAudio() {
+  const reproductor = document.getElementById('mi-audio-gregorio');
+  if (reproductor && reproductor.duration) {
+    reproductor.currentTime = Math.max(0, reproductor.currentTime - 5);
+    actualizarBarraReproductor(reproductor.currentTime, reproductor.duration);
+  } else {
+    tiempoSimuladoActual = Math.max(0, tiempoSimuladoActual - 5);
+    actualizarBarraReproductor(tiempoSimuladoActual, duracionSimuladaTotal);
+  }
+}
+
+function adelantarAudio() {
+  const reproductor = document.getElementById('mi-audio-gregorio');
+  if (reproductor && reproductor.duration) {
+    reproductor.currentTime = Math.min(reproductor.duration, reproductor.currentTime + 5);
+    actualizarBarraReproductor(reproductor.currentTime, reproductor.duration);
+  } else {
+    tiempoSimuladoActual = Math.min(duracionSimuladaTotal, tiempoSimuladoActual + 5);
+    actualizarBarraReproductor(tiempoSimuladoActual, duracionSimuladaTotal);
+  }
+}
+
+function buscarPosicionAudio(event) {
+  const barraFondo = event.currentTarget.querySelector('.barra-tiempo-fondo');
+  if (!barraFondo) return;
+  const rect = barraFondo.getBoundingClientRect();
+  const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+
+  const reproductor = document.getElementById('mi-audio-gregorio');
+  if (reproductor && reproductor.duration) {
+    reproductor.currentTime = ratio * reproductor.duration;
+    actualizarBarraReproductor(reproductor.currentTime, reproductor.duration);
+  } else {
+    tiempoSimuladoActual = ratio * duracionSimuladaTotal;
+    actualizarBarraReproductor(tiempoSimuladoActual, duracionSimuladaTotal);
+  }
+}
+
+function rellenarYMostrarFicha(info) {
+  document.getElementById('ficha-titulo').textContent = info.titulo;
+  document.getElementById('ficha-proposito').textContent = info.proposito;
+  document.getElementById('ficha-materiales').textContent = info.materiales;
+  document.getElementById('ficha-guion').textContent = info.guion;
+  document.getElementById('ficha-acompanamiento').textContent = info.acompanamiento;
+
+  const listaPasos = document.getElementById('ficha-pasos');
+  listaPasos.innerHTML = '';
+  info.pasos.forEach(paso => {
+    const li = document.createElement('li');
+    li.textContent = paso;
+    listaPasos.appendChild(li);
+  });
+
+  document.getElementById('modal-ficha-ritual').classList.remove('oculto');
+}
+
+function mostrarAyudaPantalla(tipo) {
+  if (tipo === 'juegos') {
+    rellenarYMostrarFicha({
+      titulo: "Juegos para regular tus emociones",
+      proposito: "Explorar formas suaves de regular la emoción llenando la barra.",
+      materiales: "Ninguno.",
+      pasos: [
+        "Lee o toca la bocina para escuchar la instrucción del juego.",
+        "Llena la barra hasta el 100%.",
+        "Si cambias de emoción, la barra vuelve a 0%."
+      ],
+      guion: "¡Juguemos juntos y llenemos la barra!",
+      acompanamiento: "Acompañar al niño y conversar sobre cómo se siente."
+    });
+  }
+}
+
+function abrirModalFicha() {
+  rellenarYMostrarFicha(obtenerRitualActivo());
+}
+
+function cerrarModalFicha(event) {
+  if (!event || event.target.id === 'modal-ficha-ritual') {
+    document.getElementById('modal-ficha-ritual').classList.add('oculto');
+  }
+}
+
+// ========================================================
+// SONIDOS WEB AUDIO API + CLICS SUAVES
+// ========================================================
+function asegurarAudioCtx() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!audioCtx) audioCtx = new AudioContextClass();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function reproducirSonidoClick(tipo = 'suave') {
+  try {
+    const ctx = asegurarAudioCtx();
+    if (!ctx) return;
+
+    const ahora = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    if (tipo === 'volver') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, ahora);
+      osc.frequency.exponentialRampToValueAtTime(290, ahora + 0.07);
+    } else if (tipo === 'accion') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(480, ahora);
+      osc.frequency.exponentialRampToValueAtTime(640, ahora + 0.065);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, ahora);
+      osc.frequency.exponentialRampToValueAtTime(700, ahora + 0.055);
+    }
+
+    gain.gain.setValueAtTime(0.001, ahora);
+    gain.gain.exponentialRampToValueAtTime(0.065, ahora + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.08);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ahora);
+    osc.stop(ahora + 0.09);
+  } catch (e) {}
+}
+
+function activarSonidoEnBotones() {
+  document.addEventListener('click', function (e) {
+    const objetivo = e.target.closest('button, .tarjeta-emocion-magica, .tarjeta-menu-opcion, .zona-caminito-claro');
+    if (!objetivo || objetivo.disabled) return;
+
+    if (
+      objetivo.classList.contains('btn-audio-inicio') ||
+      objetivo.classList.contains('btn-audio-mini') ||
+      objetivo.hasAttribute('data-audio-btn') ||
+      objetivo.id === 'btn-play'
+    ) {
+      return;
+    }
+
+    if (objetivo.classList.contains('btn-volver-unico') || objetivo.classList.contains('btn-cerrar-ficha')) {
+      reproducirSonidoClick('volver');
+    } else if (objetivo.classList.contains('btn-empezar-estilo') || objetivo.classList.contains('btn-disparar-foto')) {
+      reproducirSonidoClick('accion');
+    } else {
+      reproducirSonidoClick('suave');
+    }
+  }, true);
 }
 
 function reproducirSonidoHuellita(indiceHuella = 0, nivel = 1) {
@@ -520,133 +1059,26 @@ function reproducirSonidoHuellita(indiceHuella = 0, nivel = 1) {
   } catch (e) {}
 }
 
-function registrarCaminoDedos(cantidad) {
-  if (navigator.vibrate) {
-    navigator.vibrate(45);
-  }
-
-  nivelActual = Math.min(Math.max(cantidad, 1), 3);
-  document.getElementById('numero-dedos').textContent = nivelActual;
-
-  const contenedor = document.getElementById('huellas-camino');
-  contenedor.innerHTML = '';
-  document.getElementById('texto-guia-camino').style.display = 'none';
-
-  for (let i = 0; i < nivelActual; i++) {
-    contenedor.appendChild(crearHuellaElefanteSVG(i));
-    reproducirSonidoHuellita(i, nivelActual);
-  }
-
-  const infoRitual = obtenerRitualActivo();
-
-  document.getElementById('etiqueta-nombre-ritual').textContent = infoRitual.etiqueta;
-  document.getElementById('descripcion-ritual-fisico').textContent = infoRitual.resumen;
-  document.getElementById('barra-progreso-nivel').style.width = infoRitual.progreso;
-
-  const imgRitual = document.getElementById('img-ritual-gregorio');
-  if (imgRitual && infoRitual.imagen) {
-    imgRitual.src = encodeURI(infoRitual.imagen);
-  }
-
-  clearTimeout(temporizadorAvance);
-  temporizadorAvance = setTimeout(() => {
-    irA('pantalla-ritual');
-  }, 1300);
-}
-
-const zonaTactil = document.getElementById('zona-tactil');
-
-if (zonaTactil) {
-  zonaTactil.addEventListener('touchstart', function (e) {
-    e.preventDefault();
-    const toques = Math.min(e.touches.length, 3);
-    registrarCaminoDedos(toques);
-  }, { passive: false });
-
-  zonaTactil.addEventListener('mousedown', function () {
-    if (clicsAcumuladosPC === 0 || clicsAcumuladosPC >= 3) {
-      clicsAcumuladosPC = 0;
-    }
-
-    clicsAcumuladosPC++;
-    registrarCaminoDedos(clicsAcumuladosPC);
-
-    clearTimeout(temporizadorPC);
-    temporizadorPC = setTimeout(() => {
-      clicsAcumuladosPC = 0;
-    }, 1300);
-  });
-}
-
-function simularCaminoPC(cantidad) {
-  registrarCaminoDedos(cantidad);
-}
-
-function tocarGregorioRitual() {
-  const nube = document.querySelector('.contenedor-nube-ritual-externa');
-  if (nube) {
-    nube.classList.remove('salto-gregorio');
-    void nube.offsetWidth;
-    nube.classList.add('salto-gregorio');
-  }
-
-  toggleAudioPropio();
-}
-
-function toggleAudioPropio() {
-  const reproductor = document.getElementById('mi-audio-gregorio');
-  const boton = document.getElementById('btn-play');
-  const infoRitual = obtenerRitualActivo();
-
-  if (reproductor.getAttribute('data-track') !== infoRitual.audio) {
-    reproductor.src = infoRitual.audio;
-    reproductor.setAttribute('data-track', infoRitual.audio);
-  }
-
-  if (reproductor.paused) {
-    reproductor.play().then(() => {
-      boton.textContent = '⏸';
-    }).catch(() => {
-      abrirModalFicha();
+function reproducirSonidoMisionCompleta() {
+  try {
+    const ctx = asegurarAudioCtx();
+    if (!ctx) return;
+    const acordes = [523.25, 659.25, 783.99, 1046.5];
+    acordes.forEach((freq, idx) => {
+      const inicio = ctx.currentTime + idx * 0.1;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, inicio);
+      gain.gain.setValueAtTime(0.001, inicio);
+      gain.gain.exponentialRampToValueAtTime(0.14, inicio + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.34);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(inicio);
+      osc.stop(inicio + 0.36);
     });
-  } else {
-    reproductor.pause();
-    boton.textContent = '▶';
-  }
-}
-
-function abrirModalFicha() {
-  const info = obtenerRitualActivo();
-  document.getElementById('ficha-titulo').textContent = `${info.titulo} (${info.nivelLabel})`;
-  document.getElementById('ficha-proposito').textContent = info.proposito;
-  document.getElementById('ficha-materiales').textContent = info.materiales;
-  document.getElementById('ficha-guion').textContent = info.guion;
-  document.getElementById('ficha-acompanamiento').textContent = info.acompanamiento;
-
-  const listaPasos = document.getElementById('ficha-pasos');
-  listaPasos.innerHTML = '';
-  info.pasos.forEach(paso => {
-    const li = document.createElement('li');
-    li.textContent = paso;
-    listaPasos.appendChild(li);
-  });
-
-  document.getElementById('modal-ficha-ritual').classList.remove('oculto');
-}
-
-function cerrarModalFicha(event) {
-  if (!event || event.target.id === 'modal-ficha-ritual') {
-    document.getElementById('modal-ficha-ritual').classList.add('oculto');
-  }
-}
-
-// Sonidos con Web Audio API
-function asegurarAudioCtx() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return null;
-  if (!audioCtx) audioCtx = new AudioContextClass();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  return audioCtx;
+  } catch (e) {}
 }
 
 function reproducirNotaEscala(indice) {
@@ -785,12 +1217,38 @@ function reproducirSonidoCamara() {
 }
 
 // ========================================================
-// ACTIVIDADES POR EMOCIÓN
+// JUEGOS PARA REGULAR EMOCIONES + INTRO CONSEJO JUEGOS
 // ========================================================
-function actualizarAnimoPou(delta) {
-  animoGregorio = Math.max(15, Math.min(100, animoGregorio + delta));
+function mostrarIntroJuegos() {
+  const tarjeta = document.getElementById('tarjeta-intro-juegos');
+  if (tarjeta) tarjeta.classList.remove('oculto');
+}
+
+function ocultarIntroJuegos() {
+  const tarjeta = document.getElementById('tarjeta-intro-juegos');
+  if (tarjeta) tarjeta.classList.add('oculto');
+  detenerNarracion();
+}
+
+function reiniciarMision() {
+  clearTimeout(temporizadorReinicioMision);
+  progresoMision = 0;
+  misionCompletada = false;
+  notasTocadasEnMision.clear();
+  pintarBarraMision();
+}
+
+function pintarBarraMision() {
   const barra = document.getElementById('barra-animo-gregorio');
-  if (barra) barra.style.width = `${animoGregorio}%`;
+  const textoPorcentaje = document.getElementById('texto-porcentaje-mision');
+  const redondeado = Math.min(100, Math.round(progresoMision));
+
+  if (barra) {
+    barra.style.width = `${redondeado}%`;
+  }
+  if (textoPorcentaje) {
+    textoPorcentaje.textContent = `${redondeado}%`;
+  }
 }
 
 function setMensajePou(texto) {
@@ -798,15 +1256,36 @@ function setMensajePou(texto) {
   if (el) el.textContent = texto;
 }
 
+function avanzarMision(delta, instruccionBase) {
+  if (misionCompletada) return;
+  progresoMision = Math.min(100, progresoMision + delta);
+  pintarBarraMision();
+
+  const guia = document.getElementById('guia-juego-dedos');
+  if (progresoMision >= 100) {
+    misionCompletada = true;
+    reproducirSonidoMisionCompleta();
+    if (guia) {
+      guia.textContent = '¡Listo! Puedes seguir o elegir otra emoción.';
+    }
+    clearTimeout(temporizadorReinicioMision);
+    temporizadorReinicioMision = setTimeout(() => {
+      if (misionCompletada) {
+        reiniciarMision();
+        if (guia) {
+          guia.textContent = instruccionBase || INSTRUCCIONES_JUEGO[juegoActual] || '';
+        }
+      }
+    }, 1800);
+  }
+}
+
 function abrirPantallaVideojuegos() {
-  const config = ACTIVIDAD_POR_EMOCION[emocionActual] || ACTIVIDAD_POR_EMOCION.triste;
-
-  document.getElementById('badge-juego-contexto').textContent =
-    `${nombreEmocionActual.toUpperCase()} · NV.${nivelActual}`;
-
+  const juegoInicial = JUEGO_POR_EMOCION[emocionActual] || 'caricia';
   irA('pantalla-videojuegos');
-  const btn = document.querySelector(`.dock-arcade .arcade-btn[data-juego="${config.juego}"]`);
-  seleccionarMinijuego(config.juego, btn, config.texto);
+  const btn = document.querySelector(`.selector-emociones-juego .arcade-btn[data-juego="${juegoInicial}"]`);
+  seleccionarMinijuego(juegoInicial, btn);
+  mostrarIntroJuegos();
 }
 
 function generarBurbujasPou(cantidad = 7) {
@@ -814,7 +1293,7 @@ function generarBurbujasPou(cantidad = 7) {
   for (let i = 0; i < cantidad; i++) {
     burbujasFlotantes.push({
       x: 45 + Math.random() * 235,
-      y: 65 + Math.random() * 190,
+      y: 65 + Math.random() * 200,
       r: 18 + Math.random() * 10,
       vy: -0.45 - Math.random() * 0.45,
       fase: Math.random() * Math.PI * 2,
@@ -823,11 +1302,12 @@ function generarBurbujasPou(cantidad = 7) {
   }
 }
 
-function seleccionarMinijuego(tipo, elementoBoton = null, textoEmocion = '') {
+function seleccionarMinijuego(tipo, elementoBoton = null) {
   juegoActual = tipo;
-  document.querySelectorAll('.dock-arcade .arcade-btn').forEach(b => b.classList.remove('activo'));
+  document.querySelectorAll('.selector-emociones-juego .arcade-btn').forEach(b => b.classList.remove('activo'));
   if (elementoBoton) elementoBoton.classList.add('activo');
 
+  reiniciarMision();
   obtenerImagenJuego(tipo);
 
   const guia = document.getElementById('guia-juego-dedos');
@@ -844,21 +1324,20 @@ function seleccionarMinijuego(tipo, elementoBoton = null, textoEmocion = '') {
   chorroTrompaFrames = 0;
   pulsoTrompa = 0;
 
-  const entradaEmocion = Object.values(ACTIVIDAD_POR_EMOCION).find(item => item.juego === tipo);
-  const fraseBase = textoEmocion || (entradaEmocion ? entradaEmocion.texto : '');
-
   if (tipo === 'ducha') {
     pompasJabon = [
-      { x: 145, y: 190, r: 12 },
-      { x: 178, y: 210, r: 14 },
-      { x: 160, y: 170, r: 10 }
+      { x: 145, y: 195, r: 12 },
+      { x: 178, y: 215, r: 14 },
+      { x: 160, y: 175, r: 10 }
     ];
   } else if (tipo === 'burbujas') {
     generarBurbujasPou(7);
   }
 
-  setMensajePou(fraseBase);
-  if (guia) guia.textContent = fraseBase;
+  if (guia) {
+    guia.textContent = INSTRUCCIONES_JUEGO[tipo] || '';
+  }
+  setMensajePou(FRASE_EMOCION_JUEGO[tipo] || '');
 
   iniciarLoopJuego();
 }
@@ -867,7 +1346,7 @@ function obtenerZonaTrompa(canvas) {
   return {
     x: canvas.width * 0.75,
     y: canvas.height * 0.25,
-    radio: 22
+    radio: 24
   };
 }
 
@@ -926,7 +1405,7 @@ function dibujarGregorioImagen(ctx, canvas, claveJuego, opciones = {}) {
   if (claveJuego === 'ducha') {
     const trompa = obtenerZonaTrompa(canvas);
     ctx.save();
-    ctx.strokeStyle = chorroTrompaFrames > 0 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.8)';
+    ctx.strokeStyle = chorroTrompaFrames > 0 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 2.5;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -938,14 +1417,14 @@ function dibujarGregorioImagen(ctx, canvas, claveJuego, opciones = {}) {
 
 function obtenerPuntosEscala() {
   return [
-    { x: 34,  y: 84, idx: 0 },
-    { x: 64,  y: 62, idx: 1 },
-    { x: 96,  y: 44, idx: 2 },
-    { x: 136, y: 36, idx: 3 },
-    { x: 182, y: 36, idx: 4 },
-    { x: 222, y: 44, idx: 5 },
-    { x: 254, y: 62, idx: 6 },
-    { x: 286, y: 84, idx: 7 }
+    { x: 34,  y: 90, idx: 0 },
+    { x: 64,  y: 66, idx: 1 },
+    { x: 96,  y: 48, idx: 2 },
+    { x: 132, y: 38, idx: 3 },
+    { x: 182, y: 38, idx: 4 },
+    { x: 218, y: 48, idx: 5 },
+    { x: 250, y: 66, idx: 6 },
+    { x: 284, y: 90, idx: 7 }
   ];
 }
 
@@ -955,6 +1434,8 @@ function manejarToqueJuego(clientX, clientY, esArrastre = false) {
   const rect = canvas.getBoundingClientRect();
   const x = ((clientX - rect.left) / rect.width) * canvas.width;
   const y = ((clientY - rect.top) / rect.height) * canvas.height;
+  const instruccionBase = INSTRUCCIONES_JUEGO[juegoActual] || '';
+  const fraseEmocion = FRASE_EMOCION_JUEGO[juegoActual] || '';
 
   if (juegoActual === 'ducha') {
     const trompa = obtenerZonaTrompa(canvas);
@@ -963,7 +1444,7 @@ function manejarToqueJuego(clientX, clientY, esArrastre = false) {
     if (tocoTrompa || !esArrastre) {
       activarChorroTrompa(canvas, tocoTrompa ? 1.4 : 1);
       reproducirSonidoAgua(false);
-      actualizarAnimoPou(3);
+      avanzarMision(12, instruccionBase);
       if (navigator.vibrate) navigator.vibrate(20);
     } else if (chorroTrompaFrames > 0) {
       activarChorroTrompa(canvas, 0.7);
@@ -973,6 +1454,7 @@ function manejarToqueJuego(clientX, clientY, esArrastre = false) {
       const lejos = Math.hypot(x - p.x, y - p.y) > p.r + 18;
       if (!lejos) {
         reproducirSonidoAgua(true);
+        avanzarMision(10, instruccionBase);
         for (let k = 0; k < 6; k++) {
           chispasLimpieza.push({
             x: p.x,
@@ -998,7 +1480,7 @@ function manejarToqueJuego(clientX, clientY, esArrastre = false) {
         reproducirSonidoBurbuja(b.dorada);
         b.y = canvas.height + 25;
         b.x = 45 + Math.random() * 235;
-        actualizarAnimoPou(3);
+        avanzarMision(14, instruccionBase);
         if (navigator.vibrate) navigator.vibrate(20);
       }
     });
@@ -1013,32 +1495,36 @@ function manejarToqueJuego(clientX, clientY, esArrastre = false) {
     if (!esArrastre || Math.random() < 0.25) {
       reproducirSonidoMasaje();
     }
-    actualizarAnimoPou(esArrastre ? 1.5 : 2.5);
+    avanzarMision(esArrastre ? 4 : 8, instruccionBase);
   } else if (juegoActual === 'casita') {
     const actual = CONSTRUCCIONES_DISPONIBLES[indiceConstruccionActual];
     if (!esArrastre) {
       progresoCasita = Math.min(100, progresoCasita + 20);
       reproducirSonidoConstruir(progresoCasita);
-      actualizarAnimoPou(3);
+      avanzarMision(20, instruccionBase);
 
       if (progresoCasita >= 100) {
         indiceConstruccionActual = (indiceConstruccionActual + 1) % CONSTRUCCIONES_DISPONIBLES.length;
         const siguiente = CONSTRUCCIONES_DISPONIBLES[indiceConstruccionActual];
         progresoCasita = 0;
-        setMensajePou(`Cuando estás bravo puedes construir con los bloques (${siguiente.nombre}).`);
+        setMensajePou(`${fraseEmocion} (${siguiente.nombre})`);
       } else {
-        setMensajePou(`Cuando estás bravo puedes construir con los bloques (${actual.nombre} ${progresoCasita}%).`);
+        setMensajePou(`${fraseEmocion} (${actual.nombre} ${progresoCasita}%)`);
       }
       if (navigator.vibrate) navigator.vibrate(18);
     }
   } else if (juegoActual === 'ritmo' && !esArrastre) {
     const puntos = obtenerPuntosEscala();
     puntos.forEach((pt, idx) => {
-      if (Math.hypot(x - pt.x, y - pt.y) <= 22) {
+      if (Math.hypot(x - pt.x, y - pt.y) <= 21) {
         notaActivaBaqueta = idx;
         pulsoNota[idx] = 18;
         reproducirNotaEscala(idx);
-        actualizarAnimoPou(3);
+        notasTocadasEnMision.add(idx);
+
+        const avancePorNota = 100 / ESCALA_DO_OCTAVA.length;
+        avanzarMision(avancePorNota, instruccionBase);
+
         const infoNota = ESCALA_DO_OCTAVA[idx];
         notasFlotantes.push({
           x: pt.x,
@@ -1104,7 +1590,7 @@ function iniciarLoopJuego() {
         });
       }
 
-      const pisoAgua = canvas.height - 20;
+      const pisoAgua = canvas.height - 18;
       gotasAgua.forEach(g => {
         g.x += g.vx;
         g.y += g.vy;
@@ -1251,10 +1737,11 @@ function iniciarLoopJuego() {
       const puntos = obtenerPuntosEscala();
       puntos.forEach((pt, idx) => {
         if (pulsoNota[idx] > 0) pulsoNota[idx]--;
-        const radio = pulsoNota[idx] > 0 ? 19 : 15;
+        const radio = pulsoNota[idx] > 0 ? 18 : 14.5;
         const infoNota = ESCALA_DO_OCTAVA[idx];
+        const yaTocada = notasTocadasEnMision.has(idx);
 
-        ctx.fillStyle = pulsoNota[idx] > 0 ? '#ffbe0b' : '#ffffff';
+        ctx.fillStyle = pulsoNota[idx] > 0 ? '#ffbe0b' : (yaTocada ? '#b8f2e6' : '#ffffff');
         ctx.strokeStyle = '#1d3557';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -1263,7 +1750,7 @@ function iniciarLoopJuego() {
         ctx.stroke();
 
         ctx.fillStyle = '#1d3557';
-        ctx.font = 'bold 10px Fredoka, sans-serif';
+        ctx.font = 'bold 9.5px Fredoka, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(infoNota.nota, pt.x, pt.y);
@@ -1281,7 +1768,6 @@ function iniciarLoopJuego() {
       });
       notasFlotantes = notasFlotantes.filter(n => n.vida > 0);
 
-      // Una sola baqueta de xilófono apoyada en la nota tocada
       const puntoBaqueta = obtenerPuntosEscala()[notaActivaBaqueta] || obtenerPuntosEscala()[0];
       const golpe = pulsoNota[notaActivaBaqueta] > 0 ? -4 : 0;
 
@@ -1313,8 +1799,19 @@ function iniciarLoopJuego() {
 }
 
 // ========================================================
-// FOTO CON TU DIBUJITO DE GREGORIO + CAPTURA Y DESCARGA
+// FOTOS EMOCIONALES + INTRO FOTÓGRAFO
 // ========================================================
+function mostrarIntroFotos() {
+  const tarjeta = document.getElementById('tarjeta-intro-fotos');
+  if (tarjeta) tarjeta.classList.remove('oculto');
+}
+
+function ocultarIntroFotos() {
+  const tarjeta = document.getElementById('tarjeta-intro-fotos');
+  if (tarjeta) tarjeta.classList.add('oculto');
+  detenerNarracion();
+}
+
 function obtenerEmocionCamaraActiva() {
   return (
     FOTOS_GREGORIO_GALERIA.find(f => f.id === fotoGregorioSeleccionadaId) ||
@@ -1326,7 +1823,6 @@ function precargarGaleriaGregorio() {
   FOTOS_GREGORIO_GALERIA.forEach(item => {
     if (!imagenesGaleriaCargadas[item.id]) {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
       img.src = encodeURI(item.src);
       imagenesGaleriaCargadas[item.id] = img;
     }
@@ -1342,13 +1838,24 @@ function actualizarCirculoGuiaGregorio() {
   const labelCirculo = document.getElementById('etiqueta-guia-gregorio');
   const circulo = document.getElementById('circulo-guia-gregorio');
 
+  const imgFotoLogo = document.getElementById('img-logo-foto-capturada');
+  const labelFotoLogo = document.getElementById('etiqueta-logo-foto-capturada');
+
   if (imgCirculo) {
     imgCirculo.src = encodeURI(activa.src);
     imgCirculo.alt = `Gregorio ${activa.nombre}`;
   }
   if (labelCirculo) {
-    labelCirculo.textContent = activa.nombre;
+    labelCirculo.textContent = activa.nombre.toUpperCase();
   }
+  if (imgFotoLogo) {
+    imgFotoLogo.src = encodeURI(activa.src);
+    imgFotoLogo.alt = `Gregorio ${activa.nombre}`;
+  }
+  if (labelFotoLogo) {
+    labelFotoLogo.textContent = activa.nombre.toUpperCase();
+  }
+
   if (circulo) {
     circulo.classList.add('salto-gregorio');
     setTimeout(() => circulo.classList.remove('salto-gregorio'), 420);
@@ -1359,6 +1866,7 @@ function alternarTamanoGuiaGregorio() {
   const circulo = document.getElementById('circulo-guia-gregorio');
   if (!circulo) return;
   circulo.classList.toggle('grande');
+  tamanoGregorioCamara = circulo.classList.contains('grande') ? 128 : 108;
   reproducirSonidoBurbuja(false);
 }
 
@@ -1418,6 +1926,7 @@ function abrirPantallaCamara() {
   volverCamaraEnVivo();
   renderizarGaleriaGregorio();
   iniciarCamaraElefante();
+  mostrarIntroFotos();
 }
 
 function detenerCamaraElefante() {
@@ -1457,18 +1966,22 @@ function configurarEventosCanvasCamara() {
   if (!canvas || canvas.dataset.listo) return;
   canvas.dataset.listo = '1';
 
-  canvas.addEventListener('pointerdown', e => {
+  const actualizarPos = e => {
     const rect = canvas.getBoundingClientRect();
-    posGregorioCamaraX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-    posGregorioCamaraY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const rawX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const rawY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    posGregorioCamaraX = Math.min(canvas.width - 42, Math.max(42, rawX));
+    posGregorioCamaraY = Math.min(canvas.height - 42, Math.max(42, rawY));
+  };
+
+  canvas.addEventListener('pointerdown', e => {
+    actualizarPos(e);
     arrastrandoGregorio = true;
   });
 
   canvas.addEventListener('pointermove', e => {
     if (!arrastrandoGregorio) return;
-    const rect = canvas.getBoundingClientRect();
-    posGregorioCamaraX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-    posGregorioCamaraY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    actualizarPos(e);
   });
 
   window.addEventListener('pointerup', () => {
@@ -1560,10 +2073,11 @@ function tomarFotoElefante() {
   const estado = document.getElementById('estado-camara-texto');
 
   reproducirSonidoCamara();
+  actualizarCirculoGuiaGregorio();
 
   const fotoCanvas = document.createElement('canvas');
   fotoCanvas.width = 325;
-  fotoCanvas.height = 275;
+  fotoCanvas.height = 295;
   const fctx = fotoCanvas.getContext('2d');
 
   dibujarFondoCamaraOEscenario(fctx, fotoCanvas.width, fotoCanvas.height, video, true);
@@ -1575,9 +2089,9 @@ function tomarFotoElefante() {
   } catch (e) {
     const soloFondo = document.createElement('canvas');
     soloFondo.width = 325;
-    soloFondo.height = 275;
+    soloFondo.height = 295;
     const sctx = soloFondo.getContext('2d');
-    dibujarFondoCamaraOEscenario(sctx, 325, 275, video, true);
+    dibujarFondoCamaraOEscenario(sctx, 325, 295, video, true);
     try {
       dataUrl = soloFondo.toDataURL('image/png');
     } catch (e2) {
@@ -1589,19 +2103,13 @@ function tomarFotoElefante() {
 
   ultimaFotoDataUrl = dataUrl;
 
-  if (img) {
-    img.src = dataUrl;
-  }
+  if (img) img.src = dataUrl;
   if (enlace) {
     enlace.href = dataUrl;
     enlace.download = 'gregorio-foto.png';
   }
-  if (panel) {
-    panel.classList.remove('oculto');
-  }
-  if (estado) {
-    estado.textContent = '¡Foto lista! Toca Descargar';
-  }
+  if (panel) panel.classList.remove('oculto');
+  if (estado) estado.textContent = '¡Foto lista! Toca Descargar';
 }
 
 function volverCamaraEnVivo() {
@@ -1628,3 +2136,16 @@ function descargarFotoElefante() {
     estado.textContent = '¡Foto guardada!';
   }
 }
+
+document.addEventListener('DOMContentLoaded', function () {
+  const btnComenzar = document.getElementById('btn-comenzar');
+  if (btnComenzar) {
+    btnComenzar.addEventListener('click', function (e) {
+      e.stopPropagation();
+      irA('pantalla-menu');
+    });
+  }
+  configurarZonaTactilCaminito();
+  activarSonidoEnBotones();
+  activarBloqueosMovilYCopia();
+});
