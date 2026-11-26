@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>Gregorio</title>
   <link id="favicon-gregorio" rel="icon" type="image/png" href="assets/images/Gregorio%20feliz.png">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,14 +23,23 @@
           draggable="false"
         >
 
-        <div class="acciones-inicio">
-          <button type="button" class="btn-audio-inicio" onclick="event.stopPropagation(); reproducirAudioInicio()">
-            🔊 Escuchar a Gregorio
+        <div class="panel-acciones-inicio" onclick="event.stopPropagation()">
+          <button
+            type="button"
+            class="btn-audio-inicio"
+            data-audio-btn
+            data-texto-normal="🔊 Escucha a Gregorio"
+            data-texto-pausar="⏸ Pausar audio"
+            onclick="reproducirAudioInicio(this)"
+          >
+            🔊 Escucha a Gregorio
           </button>
-          <button type="button" id="btn-comenzar" class="btn-empezar-estilo" onclick="event.stopPropagation(); irA('pantalla-menu')">
+
+          <button type="button" id="btn-comenzar" class="btn-empezar-estilo" onclick="irA('pantalla-menu')">
             Comenzar
           </button>
-          <button type="button" class="btn-mediacion-adultos" onclick="event.stopPropagation(); abrirModalMediacion()">
+
+          <button type="button" class="btn-mediacion-adultos" onclick="abrirModalMediacion()">
             Adultos y mediación
           </button>
         </div>
@@ -38,7 +47,19 @@
     </section>
 
     <!-- 2. MENÚ ÚNICO (3 opciones esenciales) -->
-    <section id="pantalla-menu" class="pantalla fondo-claro-magico">
+    <section id="pantalla-menu" class="pantalla seccion-menu">
+      <div class="barra-sonido-superior">
+        <button
+          type="button"
+          class="btn-toggle-sonido-global"
+          data-toggle-sonido-global
+          onclick="toggleSonidoGlobalUI()"
+          title="Activar o silenciar todos los sonidos"
+        >
+          🔊 Sonidos activos
+        </button>
+      </div>
+
       <div class="encabezado-menu-unico">
         <img
           src="assets/images/Gregorio feliz.png"
@@ -60,7 +81,7 @@
 
         <button type="button" class="tarjeta-menu-opcion opcion-juegos" onclick="abrirPantallaVideojuegos()">
           <span class="icono-opcion">🕹️</span>
-          <span class="texto-opcion">Juegos para regular tus emociones</span>
+          <span class="texto-opcion">Juegos para las emociones</span>
         </button>
 
         <button type="button" class="tarjeta-menu-opcion opcion-fotos" onclick="abrirPantallaCamara()">
@@ -75,7 +96,7 @@
     </section>
 
     <!-- 3. ¿CÓMO TE SIENTES HOY? -->
-    <section id="pantalla-emociones" class="pantalla fondo-claro-magico">
+    <section id="pantalla-emociones" class="pantalla seccion-emociones">
       <h2 class="titulo-multicolor-grande">
         <span class="c1">¿</span><span class="c2">C</span><span class="c3">Ó</span><span class="c4">M</span><span class="c5">O</span> <span class="c6">T</span><span class="c1">E</span>
         <span class="c2">S</span><span class="c3">I</span><span class="c4">E</span><span class="c5">N</span><span class="c6">T</span><span class="c1">E</span><span class="c2">S</span> <span class="c3">H</span><span class="c4">O</span><span class="c5">Y</span><span class="c6">?</span>
@@ -124,11 +145,11 @@
     </section>
 
     <!-- 4. INTENSIDAD (1 A 3 DEDOS) -->
-    <section id="pantalla-dedos" class="pantalla fondo-claro-cielo">
+    <section id="pantalla-dedos" class="pantalla seccion-dedos">
       <div class="header-bosque">
         <div class="fila-superior-dedos">
           <span id="badge-emocion" class="pildora-emocion-clara">TRISTE</span>
-          <button type="button" class="btn-audio-mini" onclick="reproducirInstruccionDedos(true)" title="Escuchar instrucción">
+          <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirInstruccionDedos(this)" title="Escuchar a Gregorio">
             🔊
           </button>
         </div>
@@ -136,7 +157,7 @@
           <span class="c1">¿</span><span class="c2">Q</span><span class="c3">U</span><span class="c4">É</span> <span class="c5">T</span><span class="c6">A</span><span class="c1">N</span> <span class="c2">G</span><span class="c3">R</span><span class="c4">A</span><span class="c5">N</span><span class="c6">D</span><span class="c1">E</span> <span class="c2">E</span><span class="c3">S</span><span class="c4">?</span>
         </h2>
         <p class="subguia-dedos" id="subguia-como-poner-dedos">
-          Haz clic o pon 1, 2 o 3 dedos en el caminito
+          Pon 1, 2 o 3 dedos en el caminito
         </p>
       </div>
 
@@ -154,7 +175,7 @@
             draggable="false"
           >
           <span id="etiqueta-intensidad-dedos" class="etiqueta-intensidad-dedos">
-            1 dedo = poquito · 3 = ¡mucho!
+            1 dedo = un poco triste · 2 = medianamente triste · 3 = muy triste
           </span>
         </div>
       </div>
@@ -169,8 +190,8 @@
       </button>
     </section>
 
-    <!-- 5. RITUAL ESTILO REPRODUCTOR SPOTIFY COOL -->
-    <section id="pantalla-ritual" class="pantalla fondo-ritual-spotify pantalla-spotify">
+    <!-- 5. RITUAL ESTILO REPRODUCTOR PROPIO -->
+    <section id="pantalla-ritual" class="pantalla seccion-ritual pantalla-spotify">
       <div class="caratula-elefante-grande">
         <img
           src="assets/images/Ritual 1 tristeza.jpg"
@@ -214,24 +235,23 @@
           <button type="button" class="btn-control-player" onclick="adelantarAudio()" title="Adelantar 5 segundos">
             ⏭
           </button>
-          <button type="button" class="btn-ficha-adulto" onclick="abrirModalFicha()" title="Instrucciones y guion">
+          <button type="button" class="btn-ficha-adulto" onclick="abrirModalFicha()" title="Guía y guion">
             📋
           </button>
         </div>
       </div>
 
-      <audio id="mi-audio-gregorio"></audio>
+      <audio id="mi-audio-gregorio" preload="auto"></audio>
 
       <button type="button" class="btn-volver-unico" onclick="irA('pantalla-menu')">
         ⬅ Volver
       </button>
     </section>
 
-    <!-- 6. JUEGOS PARA REGULAR TUS EMOCIONES -->
-    <section id="pantalla-videojuegos" class="pantalla zona-videojuegos-arcade">
-      <!-- Tarjeta inicial con Gregorio consejo juegos.jpg -->
+    <!-- 6. JUEGOS PARA LAS EMOCIONES -->
+    <section id="pantalla-videojuegos" class="pantalla seccion-juegos">
       <div id="tarjeta-intro-juegos" class="tarjeta-intro-seccion oculto">
-        <h3 class="titulo-intro-seccion">Recomendaciones experimentosas</h3>
+        <h3 class="titulo-intro-seccion">Juegos para las emociones</h3>
         <img
           src="assets/images/Gregorio consejo juegos.jpg"
           alt="Gregorio dando consejos de juegos"
@@ -240,10 +260,10 @@
           onerror="this.src='assets/images/Gregorio feliz.png'"
         >
         <p class="texto-intro-seccion">
-          ¡Súper recomendaciones elefantosas para acompañar tus emociones!
+          ¡Juguemos con Gregorio y escuchemos los sonidos de cada momento!
         </p>
         <div class="acciones-intro-seccion">
-          <button type="button" class="btn-audio-mini" onclick="reproducirIntroJuegos(true)" title="Repetir recomendación">
+          <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirIntroJuegos(this)" title="Escuchar a Gregorio">
             🔊
           </button>
           <button type="button" class="btn-empezar-estilo" onclick="ocultarIntroJuegos()">
@@ -260,10 +280,10 @@
           </div>
           <span class="porcentaje-mision" id="texto-porcentaje-mision">0%</span>
         </div>
-        <button type="button" class="btn-audio-mini" onclick="reproducirAudioJuegoActual(true)" title="Escuchar audio del juego">
+        <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirAudioJuegoActual(this)" title="Escuchar a Gregorio">
           🔊
         </button>
-        <button type="button" class="btn-ayuda-mini" onclick="mostrarAyudaPantalla('juegos')" title="Instrucciones">?</button>
+        <button type="button" class="btn-ayuda-mini" onclick="mostrarAyudaPantalla('juegos')" title="Guía">?</button>
       </div>
 
       <p class="instruccion-juego-destacada" id="guia-juego-dedos">
@@ -306,8 +326,7 @@
     </section>
 
     <!-- 7. FOTOS EMOCIONALES -->
-    <section id="pantalla-camara" class="pantalla zona-camara-elefante">
-      <!-- Tarjeta inicial con Gregorio fotografo.jpg -->
+    <section id="pantalla-camara" class="pantalla seccion-camara">
       <div id="tarjeta-intro-fotos" class="tarjeta-intro-seccion oculto">
         <h3 class="titulo-intro-seccion">¡Reto de las fotos!</h3>
         <img
@@ -318,10 +337,10 @@
           onerror="this.src='assets/images/Gregorio feliz.png'"
         >
         <p class="texto-intro-seccion">
-          ¡Conviértete en un científico de las expresiones frente a la cámara!
+          ¡Imitemos las caritas de Gregorio frente a la cámara!
         </p>
         <div class="acciones-intro-seccion">
-          <button type="button" class="btn-audio-mini" onclick="reproducirIntroFotos(true)" title="Repetir invitación">
+          <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirIntroFotos(this)" title="Escuchar a Gregorio">
             🔊
           </button>
           <button type="button" class="btn-empezar-estilo" onclick="ocultarIntroFotos()">
@@ -332,7 +351,7 @@
 
       <div class="fila-superior-camara">
         <p class="estado-camara" id="estado-camara-texto">Imita su carita alegre</p>
-        <button type="button" class="btn-audio-mini" onclick="reproducirAudioFotoActual(true)" title="Escuchar reto de foto">
+        <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirAudioFotoActual(this)" title="Escuchar a Gregorio">
           🔊
         </button>
       </div>
@@ -378,21 +397,32 @@
     </section>
 
     <!-- Reproductor para narraciones y recomendaciones -->
-    <audio id="audio-narracion-gregorio"></audio>
+    <audio id="audio-narracion-gregorio" preload="auto"></audio>
 
     <!-- MODAL DE MEDIACIÓN PARA ADULTOS -->
     <div id="modal-mediacion-adultos" class="modal-ficha oculto" onclick="cerrarModalMediacion(event)">
       <div class="tarjeta-ficha" onclick="event.stopPropagation()">
         <div class="encabezado-ficha">
           <h3>Adultos y mediación</h3>
-          <button type="button" class="btn-cerrar-ficha" onclick="cerrarModalMediacion()">✕</button>
+          <div class="acciones-encabezado-ficha">
+            <button
+              type="button"
+              class="btn-audio-mini"
+              data-audio-btn
+              onclick="reproducirAudioMediacion(this)"
+              title="Escuchar a Gregorio"
+            >
+              🔊
+            </button>
+            <button type="button" class="btn-cerrar-ficha" onclick="cerrarModalMediacion()">✕</button>
+          </div>
         </div>
         <div class="contenido-ficha">
           <p>
-            Para usar esta aplicación necesitas la ayuda de un adulto. Puedes buscar a tu papá, a tu mamá o a alguna de tus profesoras. ¡Los científicos también necesitamos ayudantes!
+            Acompañar este espacio con un adulto cercano ayuda a conversar sobre lo que se siente y a cuidar el ritmo de cada momento.
           </p>
           <p>
-            Este espacio está pensado como un apoyo cercano para acompañar las emociones junto a tu hijo o hija, sin presiones ni orden obligatorio.
+            El botón de parlante (🔊) es para escuchar la voz de Gregorio.
           </p>
         </div>
       </div>
@@ -413,7 +443,7 @@
             <ol id="ficha-pasos"></ol>
           </div>
           <div class="bloque-ficha">
-            <strong>Lo que dice Gregorio (para ti):</strong>
+            <strong>Lo que dice Gregorio:</strong>
             <p class="guion-texto" id="ficha-guion"></p>
           </div>
           <div class="bloque-ficha">

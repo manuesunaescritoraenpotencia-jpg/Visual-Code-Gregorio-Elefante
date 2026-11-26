@@ -8,7 +8,6 @@ let clicsAcumuladosPC = 0;
 let temporizadorPC = null;
 let ultimoToqueTactilMs = 0;
 
-// Carpeta real de audios: assets/Audios/
 const RUTA_AUDIOS = 'assets/Audios/';
 
 const AUDIOS_GENERALES = {
@@ -20,7 +19,6 @@ const AUDIOS_GENERALES = {
   retoFotosFinal: `${RUTA_AUDIOS}Audio reto de las fotos final.wav`
 };
 
-// Instrucciones de cada emoción al elegir cómo te sientes / al entrar a juegos
 const AUDIOS_INSTRUCCIONES_EMOCION = {
   triste:    `${RUTA_AUDIOS}Audio instrucciones tristeza.wav`,
   bravo:     `${RUTA_AUDIOS}Audio instrucciones bravo.wav`,
@@ -29,7 +27,6 @@ const AUDIOS_INSTRUCCIONES_EMOCION = {
   desagrado: `${RUTA_AUDIOS}Audio instrucciones asco.wav`
 };
 
-// Audios de minijuegos según emoción / juego
 const AUDIOS_MINIJUEGOS = {
   ducha:    `${RUTA_AUDIOS}Audio asco.wav`,
   casita:   `${RUTA_AUDIOS}Audio bravo.wav`,
@@ -38,7 +35,6 @@ const AUDIOS_MINIJUEGOS = {
   ritmo:    `${RUTA_AUDIOS}Audio  susto.wav`
 };
 
-// Audios de reto de fotos por emoción
 const AUDIOS_FOTOS_EMOCION = {
   alegre:    `${RUTA_AUDIOS}Audio reto de las fotos alegría.wav`,
   triste:    `${RUTA_AUDIOS}Audio reto de las fotos tristeza.wav`,
@@ -63,11 +59,24 @@ const CARA_BASE_EMOCION = {
   desagrado: 'assets/images/Gregorio desagrado.png'
 };
 
-const ETIQUETAS_INTENSIDAD = {
-  1: 'Nivel 1 · Un poquito',
-  2: 'Nivel 2 · Bastante',
-  3: 'Nivel 3 · ¡Muy grande!'
+const ADJETIVO_INTENSIDAD = {
+  triste:    'triste',
+  bravo:     'bravo',
+  alegre:    'alegre',
+  asustado:  'asustado',
+  desagrado: 'con asco'
 };
+
+function textoIntensidadPorEmocion(cantidad, claveEmocion = emocionActual) {
+  const adj = ADJETIVO_INTENSIDAD[claveEmocion] || 'triste';
+  if (cantidad === 1) return `1 dedo = un poco ${adj}`;
+  if (cantidad === 2) return `2 dedos = medianamente ${adj}`;
+  return `3 dedos = muy ${adj}`;
+}
+
+function guiaResumenIntensidad(claveEmocion = emocionActual) {
+  return `${textoIntensidadPorEmocion(1, claveEmocion)} · ${textoIntensidadPorEmocion(2, claveEmocion)} · ${textoIntensidadPorEmocion(3, claveEmocion)}`;
+}
 
 const INSTRUCCIONES_JUEGO = {
   ducha:    'Toca la trompa de Gregorio para lavarte las manos.',
@@ -102,14 +111,55 @@ const FOTOS_GREGORIO_GALERIA = [
 ];
 
 const cacheImagenesJuego = {};
+const preloadedAudios = {};
+
 function obtenerImagenJuego(clave) {
   const ruta = IMAGENES_JUEGO_GREGORIO[clave] || FOTOS_GREGORIO_GALERIA[0].src;
-  if (!cacheImagenesJuego[ruta]) {
+  const codificada = encodeURI(ruta);
+  if (!cacheImagenesJuego[codificada]) {
     const img = new Image();
-    img.src = encodeURI(ruta);
-    cacheImagenesJuego[ruta] = img;
+    img.decoding = 'async';
+    img.src = codificada;
+    cacheImagenesJuego[codificada] = img;
   }
-  return cacheImagenesJuego[ruta];
+  return cacheImagenesJuego[codificada];
+}
+
+function precargarAudiosYImagenes() {
+  Object.values(IMAGENES_JUEGO_GREGORIO).forEach(ruta => {
+    const codificada = encodeURI(ruta);
+    if (!cacheImagenesJuego[codificada]) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = codificada;
+      cacheImagenesJuego[codificada] = img;
+    }
+  });
+
+  Object.values(CARA_BASE_EMOCION).forEach(ruta => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = encodeURI(ruta);
+  });
+
+  precargarGaleriaGregorio();
+
+  const todasLasRutas = [
+    ...Object.values(AUDIOS_GENERALES),
+    ...Object.values(AUDIOS_INSTRUCCIONES_EMOCION),
+    ...Object.values(AUDIOS_MINIJUEGOS),
+    ...Object.values(AUDIOS_FOTOS_EMOCION)
+  ];
+
+  todasLasRutas.forEach(ruta => {
+    const codificada = encodeURI(ruta);
+    if (!preloadedAudios[codificada]) {
+      const a = new Audio();
+      a.preload = 'auto';
+      a.src = codificada;
+      preloadedAudios[codificada] = a;
+    }
+  });
 }
 
 let juegoActual = 'caricia';
@@ -131,9 +181,9 @@ let anillosExplosion = [];
 let capasCrema = [];
 
 const CONSTRUCCIONES_DISPONIBLES = [
-  { nombre: 'Casita', color: '#ffbe0b' },
-  { nombre: 'Torre',  color: '#48cae4' },
-  { nombre: 'Puente', color: '#ff9f1c' }
+  { nombre: 'Casita', color: '#fbbf24' },
+  { nombre: 'Torre',  color: '#c084fc' },
+  { nombre: 'Puente', color: '#f472b6' }
 ];
 let indiceConstruccionActual = 0;
 let progresoCasita = 0;
@@ -444,9 +494,10 @@ function detenerNarracion() {
   actualizarEstadoBotonesAudio(false);
 }
 
-// Si ya está sonando ese mismo audio, lo quita/pausa; si no, lo pone.
 function alternarNarracion(rutaWav, botonPresionado = null) {
   if (!audiosActivados || !rutaWav) return;
+  asegurarAudioCtx();
+
   const audioNar = document.getElementById('audio-narracion-gregorio');
   if (!audioNar) return;
 
@@ -470,7 +521,6 @@ function alternarNarracion(rutaWav, botonPresionado = null) {
     audioNar.currentTime = 0;
     audioActualRuta = rutaCodificada;
     audioNar.src = rutaCodificada;
-    audioNar.load();
   }
 
   audioNar.onended = () => {
@@ -490,8 +540,18 @@ function toggleTodosLosAudios() {
   if (!audiosActivados) {
     detenerNarracion();
     detenerReproductorRitual();
+  } else {
+    asegurarAudioCtx();
   }
   return audiosActivados;
+}
+
+function toggleSonidoGlobalUI() {
+  const activo = toggleTodosLosAudios();
+  document.querySelectorAll('[data-toggle-sonido-global]').forEach(btn => {
+    btn.textContent = activo ? '🔊 Sonidos activos' : '🔇 Sonidos silenciados';
+    btn.classList.toggle('silenciado', !activo);
+  });
 }
 
 function reproducirAudioInicio(btn = null) {
@@ -600,6 +660,8 @@ function irA(idPantalla) {
 function abrirModalMediacion() {
   const modal = document.getElementById('modal-mediacion-adultos');
   if (modal) modal.classList.remove('oculto');
+  const btnAudio = modal ? modal.querySelector('[data-audio-btn]') : null;
+  reproducirAudioMediacion(btnAudio);
 }
 
 function cerrarModalMediacion(event) {
@@ -634,8 +696,8 @@ function actualizarCaraIntensidad(cantidad, mostrarInicial = false) {
 
   if (etiqueta) {
     etiqueta.textContent = mostrarInicial
-      ? '1 dedo = poquito · 3 = ¡mucho!'
-      : (ETIQUETAS_INTENSIDAD[cantidad] || `Nivel ${cantidad}`);
+      ? guiaResumenIntensidad(emocionActual)
+      : textoIntensidadPorEmocion(cantidad, emocionActual);
   }
 }
 
@@ -648,7 +710,7 @@ function seleccionarEmocion(clave, nombreBonito) {
   document.getElementById('badge-emocion').textContent = nombreBonito.toUpperCase();
   document.getElementById('numero-dedos').textContent = '?';
   const subguia = document.getElementById('subguia-como-poner-dedos');
-  if (subguia) subguia.textContent = 'Haz clic o pon 1, 2 o 3 dedos en el caminito';
+  if (subguia) subguia.textContent = 'Pon 1, 2 o 3 dedos en el caminito';
 
   actualizarCaraIntensidad(1, true);
   limpiarHuellasCamino();
@@ -673,11 +735,11 @@ function crearHuellaElefanteSVG(indice) {
   huella.innerHTML = `
     <svg viewBox="0 0 110 110" width="64" height="64">
       <path d="M24 88 C18 72, 22 44, 34 34 C44 26, 66 26, 76 34 C88 44, 92 72, 86 88 C74 96, 36 96, 24 88 Z"
-            fill="#ffd166" stroke="#c86d00" stroke-width="4.5" stroke-linejoin="round"/>
-      <ellipse cx="55" cy="67" rx="20" ry="14" fill="#ffe8a3" stroke="#d97706" stroke-width="2.5"/>
-      <path d="M31 36 C33 27, 42 27, 44 35 Z" fill="#fffdf7" stroke="#c86d00" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M49 32 C51 23, 59 23, 61 32 Z" fill="#fffdf7" stroke="#c86d00" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M66 35 C68 27, 77 27, 79 36 Z" fill="#fffdf7" stroke="#c86d00" stroke-width="3" stroke-linejoin="round"/>
+            fill="#fbcfe8" stroke="#db2777" stroke-width="4.5" stroke-linejoin="round"/>
+      <ellipse cx="55" cy="67" rx="20" ry="14" fill="#fdf2f8" stroke="#db2777" stroke-width="2.5"/>
+      <path d="M31 36 C33 27, 42 27, 44 35 Z" fill="#fffdf9" stroke="#db2777" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M49 32 C51 23, 59 23, 61 32 Z" fill="#fffdf9" stroke="#db2777" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M66 35 C68 27, 77 27, 79 36 Z" fill="#fffdf9" stroke="#db2777" stroke-width="3" stroke-linejoin="round"/>
     </svg>
   `;
   return huella;
@@ -705,7 +767,7 @@ function aplicarPasoConteoDedos(paso, nivelFinal, contenedorHuellas) {
     orbeEl.classList.add('conteo-pulso');
   }
   if (subguia) {
-    subguia.textContent = paso === 1 ? '1 dedo' : `${paso} dedos`;
+    subguia.textContent = textoIntensidadPorEmocion(paso, emocionActual);
   }
 
   actualizarCaraIntensidad(paso, false);
@@ -788,7 +850,7 @@ function configurarZonaTactilCaminito() {
 }
 
 // ========================================================
-// REPRODUCTOR EN RITUALES (PONER Y QUITAR CON ▶ / ⏸)
+// REPRODUCTOR EN RITUALES
 // ========================================================
 function formatearSegundos(seg) {
   const s = Math.max(0, Math.floor(seg));
@@ -831,6 +893,7 @@ function iniciarRelojSimulado() {
 
 function toggleAudioPropio() {
   if (!audiosActivados) return;
+  asegurarAudioCtx();
   detenerNarracion();
   const reproductor = document.getElementById('mi-audio-gregorio');
   const boton = document.getElementById('btn-play');
@@ -940,7 +1003,7 @@ function rellenarYMostrarFicha(info) {
 function mostrarAyudaPantalla(tipo) {
   if (tipo === 'juegos') {
     rellenarYMostrarFicha({
-      titulo: "Juegos para regular tus emociones",
+      titulo: "Juegos para las emociones",
       proposito: "Explorar formas suaves de regular la emoción llenando la barra.",
       materiales: "Ninguno.",
       pasos: [
@@ -965,17 +1028,43 @@ function cerrarModalFicha(event) {
 }
 
 // ========================================================
-// SONIDOS WEB AUDIO API + CLICS SUAVES
+// SONIDOS WEB AUDIO API (CLAROS Y CON BUEN VOLUMEN)
 // ========================================================
 function asegurarAudioCtx() {
+  if (!audiosActivados) return null;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return null;
-  if (!audioCtx) audioCtx = new AudioContextClass();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!audioCtx) {
+    audioCtx = new AudioContextClass();
+  }
+  if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+    audioCtx.resume().catch(() => {});
+  }
   return audioCtx;
 }
 
+function desbloquearAudioEnPrimerToque() {
+  const desbloquear = () => {
+    asegurarAudioCtx();
+    const audioNar = document.getElementById('audio-narracion-gregorio');
+    if (audioNar && !audioNar.dataset.desbloqueado) {
+      audioNar.dataset.desbloqueado = '1';
+      audioNar.muted = true;
+      audioNar.play().then(() => {
+        audioNar.pause();
+        audioNar.currentTime = 0;
+        audioNar.muted = false;
+      }).catch(() => {
+        audioNar.muted = false;
+      });
+    }
+  };
+  document.addEventListener('pointerdown', desbloquear, { passive: true });
+  document.addEventListener('touchstart', desbloquear, { passive: true });
+}
+
 function reproducirSonidoClick(tipo = 'suave') {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
@@ -999,7 +1088,7 @@ function reproducirSonidoClick(tipo = 'suave') {
     }
 
     gain.gain.setValueAtTime(0.001, ahora);
-    gain.gain.exponentialRampToValueAtTime(0.065, ahora + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.075, ahora + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.08);
 
     osc.connect(gain);
@@ -1010,7 +1099,7 @@ function reproducirSonidoClick(tipo = 'suave') {
 }
 
 function activarSonidoEnBotones() {
-  document.addEventListener('click', function (e) {
+  document.addEventListener('pointerdown', function (e) {
     const objetivo = e.target.closest('button, .tarjeta-emocion-magica, .tarjeta-menu-opcion, .zona-caminito-claro');
     if (!objetivo || objetivo.disabled) return;
 
@@ -1018,6 +1107,7 @@ function activarSonidoEnBotones() {
       objetivo.classList.contains('btn-audio-inicio') ||
       objetivo.classList.contains('btn-audio-mini') ||
       objetivo.hasAttribute('data-audio-btn') ||
+      objetivo.hasAttribute('data-toggle-sonido-global') ||
       objetivo.id === 'btn-play'
     ) {
       return;
@@ -1030,10 +1120,11 @@ function activarSonidoEnBotones() {
     } else {
       reproducirSonidoClick('suave');
     }
-  }, true);
+  }, { capture: true, passive: true });
 }
 
 function reproducirSonidoHuellita(indiceHuella = 0, nivel = 1) {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
@@ -1049,17 +1140,18 @@ function reproducirSonidoHuellita(indiceHuella = 0, nivel = 1) {
     osc.frequency.exponentialRampToValueAtTime(freqBase * 1.25, inicio + 0.11);
 
     gain.gain.setValueAtTime(0.001, inicio);
-    gain.gain.exponentialRampToValueAtTime(0.14, inicio + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.18, inicio + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.17);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(inicio);
-    osc.stop(inicio + 0.17);
+    osc.stop(inicio + 0.18);
   } catch (e) {}
 }
 
 function reproducirSonidoMisionCompleta() {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
@@ -1068,134 +1160,168 @@ function reproducirSonidoMisionCompleta() {
       const inicio = ctx.currentTime + idx * 0.1;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, inicio);
       gain.gain.setValueAtTime(0.001, inicio);
-      gain.gain.exponentialRampToValueAtTime(0.14, inicio + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.34);
+      gain.gain.exponentialRampToValueAtTime(0.24, inicio + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.36);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(inicio);
-      osc.stop(inicio + 0.36);
+      osc.stop(inicio + 0.38);
     });
   } catch (e) {}
 }
 
 function reproducirNotaEscala(indice) {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
     const item = ESCALA_DO_OCTAVA[indice] || ESCALA_DO_OCTAVA[0];
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
+    osc.type = 'triangle';
     osc.frequency.setValueAtTime(item.freq, ctx.currentTime);
 
     gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.48);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.46);
+    osc.stop(ctx.currentTime + 0.5);
   } catch (e) {}
 }
 
 function reproducirSonidoBurbuja(dorada = false) {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
+    const ahora = ctx.currentTime;
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    const base = dorada ? 520 : 340 + Math.random() * 140;
+    const base = dorada ? 420 : 280 + Math.random() * 120;
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(base, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(base * 2.1, ctx.currentTime + 0.09);
+    osc.frequency.setValueAtTime(base, ahora);
+    osc.frequency.exponentialRampToValueAtTime(base * 2.8, ahora + 0.11);
 
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.11);
+    gain.gain.setValueAtTime(0.001, ahora);
+    gain.gain.exponentialRampToValueAtTime(0.32, ahora + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.13);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.12);
+    osc.start(ahora);
+    osc.stop(ahora + 0.14);
   } catch (e) {}
 }
 
 function reproducirSonidoAgua(esPompa = false) {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    if (esPompa) {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(420, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(780, ctx.currentTime + 0.08);
-    } else {
-      osc.type = 'triangle';
-      const inicio = 260 + Math.random() * 120;
-      osc.frequency.setValueAtTime(inicio, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(inicio * 0.65, ctx.currentTime + 0.12);
+    const ahora = ctx.currentTime;
+
+    const duracion = esPompa ? 0.14 : 0.24;
+    const bufferSize = Math.floor(ctx.sampleRate * duracion);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
     }
 
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.13);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.14);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(esPompa ? 1500 : 1100 + Math.random() * 450, ahora);
+    filter.Q.setValueAtTime(esPompa ? 2.4 : 1.3, ahora);
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.001, ahora);
+    noiseGain.gain.exponentialRampToValueAtTime(esPompa ? 0.24 : 0.34, ahora + 0.02);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, ahora + duracion);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(ahora);
+    noise.stop(ahora + duracion + 0.01);
+
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sine';
+    const f0 = esPompa ? 540 : 380 + Math.random() * 140;
+    osc.frequency.setValueAtTime(f0, ahora);
+    osc.frequency.exponentialRampToValueAtTime(f0 * (esPompa ? 1.7 : 0.68), ahora + 0.12);
+
+    oscGain.gain.setValueAtTime(0.001, ahora);
+    oscGain.gain.exponentialRampToValueAtTime(0.2, ahora + 0.015);
+    oscGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.14);
+
+    osc.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    osc.start(ahora);
+    osc.stop(ahora + 0.15);
   } catch (e) {}
 }
 
 function reproducirSonidoMasaje() {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
+    const ahora = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(392, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.14);
+    osc.frequency.setValueAtTime(360, ahora);
+    osc.frequency.exponentialRampToValueAtTime(460, ahora + 0.16);
 
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.07, ctx.currentTime + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.001, ahora);
+    gain.gain.exponentialRampToValueAtTime(0.16, ahora + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.2);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.19);
+    osc.start(ahora);
+    osc.stop(ahora + 0.21);
   } catch (e) {}
 }
 
 function reproducirSonidoConstruir(progreso = 50) {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
+    const ahora = ctx.currentTime;
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    const freq = 240 + (progreso / 100) * 280;
+    const freq = 220 + (progreso / 100) * 180;
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.18, ctx.currentTime + 0.08);
+    osc.frequency.setValueAtTime(freq * 1.45, ahora);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.72, ahora + 0.11);
 
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.001, ahora);
+    gain.gain.exponentialRampToValueAtTime(0.34, ahora + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.13);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.11);
+    osc.start(ahora);
+    osc.stop(ahora + 0.14);
   } catch (e) {}
 }
 
 function reproducirSonidoCamara() {
+  if (!audiosActivados) return;
   try {
     const ctx = asegurarAudioCtx();
     if (!ctx) return;
@@ -1206,7 +1332,7 @@ function reproducirSonidoCamara() {
     osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09);
 
     gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
 
     osc.connect(gain);
@@ -1217,7 +1343,7 @@ function reproducirSonidoCamara() {
 }
 
 // ========================================================
-// JUEGOS PARA REGULAR EMOCIONES + INTRO CONSEJO JUEGOS
+// JUEGOS PARA LAS EMOCIONES + INTRO JUEGOS
 // ========================================================
 function mostrarIntroJuegos() {
   const tarjeta = document.getElementById('tarjeta-intro-juegos');
@@ -1303,6 +1429,8 @@ function generarBurbujasPou(cantidad = 7) {
 }
 
 function seleccionarMinijuego(tipo, elementoBoton = null) {
+  detenerNarracion();
+
   juegoActual = tipo;
   document.querySelectorAll('.selector-emociones-juego .arcade-btn').forEach(b => b.classList.remove('activo'));
   if (elementoBoton) elementoBoton.classList.add('activo');
@@ -1392,12 +1520,11 @@ function dibujarGregorioImagen(ctx, canvas, claveJuego, opciones = {}) {
       drawH
     );
   } else {
-    ctx.fillStyle = '#caf0f8';
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, '#e0f2fe');
+    grad.addColorStop(1, '#dcfce7');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#1d3557';
-    ctx.font = 'bold 16px Fredoka, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Gregorio', canvas.width / 2, canvas.height / 2);
   }
 
   ctx.restore();
@@ -1474,7 +1601,7 @@ function manejarToqueJuego(clientX, clientY, esArrastre = false) {
           x: b.x,
           y: b.y,
           r: b.r * 0.6,
-          color: b.dorada ? '#ff9f1c' : '#0096c7',
+          color: b.dorada ? '#f59e0b' : '#0284c7',
           vida: 20
         });
         reproducirSonidoBurbuja(b.dorada);
@@ -1545,6 +1672,7 @@ function configurarEventosCanvasJuego() {
   canvas.dataset.listo = '1';
 
   canvas.addEventListener('pointerdown', e => {
+    asegurarAudioCtx();
     punteroActivo = true;
     manejarToqueJuego(e.clientX, e.clientY, false);
   });
@@ -1602,7 +1730,7 @@ function iniciarLoopJuego() {
           g.vida = 0;
         }
 
-        ctx.fillStyle = `rgba(0, 150, 199, ${Math.max(0, g.vida / 44)})`;
+        ctx.fillStyle = `rgba(2, 132, 199, ${Math.max(0, g.vida / 44)})`;
         ctx.beginPath();
         ctx.arc(g.x, g.y, 4.3, 0, Math.PI * 2);
         ctx.fill();
@@ -1612,7 +1740,7 @@ function iniciarLoopJuego() {
       salpicadurasAgua.forEach(s => {
         s.r += 1.1;
         s.vida--;
-        ctx.strokeStyle = `rgba(72, 202, 228, ${Math.max(0, s.vida / 14)})`;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${Math.max(0, s.vida / 14)})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(s.x, s.y, s.r * 1.5, s.r * 0.45, 0, 0, Math.PI * 2);
@@ -1623,7 +1751,7 @@ function iniciarLoopJuego() {
       pompasJabon.forEach((p, idx) => {
         const wob = Math.sin(tiempoJuego * 2 + idx) * 2;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.strokeStyle = '#00b4d8';
+        ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(p.x + wob, p.y, p.r, 0, Math.PI * 2);
@@ -1635,7 +1763,7 @@ function iniciarLoopJuego() {
         c.x += c.vx;
         c.y += c.vy;
         c.vida--;
-        ctx.fillStyle = `rgba(255, 159, 28, ${Math.max(0, c.vida / 22)})`;
+        ctx.fillStyle = `rgba(244, 114, 182, ${Math.max(0, c.vida / 22)})`;
         ctx.beginPath();
         ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2);
         ctx.fill();
@@ -1650,15 +1778,15 @@ function iniciarLoopJuego() {
           b.x = 45 + Math.random() * 235;
         }
 
-        ctx.fillStyle = b.dorada ? 'rgba(255, 190, 11, 0.62)' : 'rgba(144, 224, 239, 0.62)';
-        ctx.strokeStyle = b.dorada ? '#fb8500' : '#0077b6';
+        ctx.fillStyle = b.dorada ? 'rgba(253, 230, 138, 0.72)' : 'rgba(252, 231, 243, 0.78)';
+        ctx.strokeStyle = b.dorada ? '#f59e0b' : '#f472b6';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
         ctx.beginPath();
         ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.22, 0, Math.PI * 2);
         ctx.fill();
@@ -1686,7 +1814,7 @@ function iniciarLoopJuego() {
           ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = `rgba(244, 226, 198, ${c.alpha * 0.8})`;
+          ctx.strokeStyle = `rgba(249, 168, 212, ${c.alpha * 0.7})`;
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
@@ -1696,7 +1824,7 @@ function iniciarLoopJuego() {
       const p = progresoCasita / 100;
       const actual = CONSTRUCCIONES_DISPONIBLES[indiceConstruccionActual];
       ctx.strokeStyle = '#ffffff';
-      ctx.fillStyle = `${actual.color}80`;
+      ctx.fillStyle = `${actual.color}88`;
       ctx.lineWidth = 3.5;
 
       if (indiceConstruccionActual === 0) {
@@ -1741,15 +1869,15 @@ function iniciarLoopJuego() {
         const infoNota = ESCALA_DO_OCTAVA[idx];
         const yaTocada = notasTocadasEnMision.has(idx);
 
-        ctx.fillStyle = pulsoNota[idx] > 0 ? '#ffbe0b' : (yaTocada ? '#b8f2e6' : '#ffffff');
-        ctx.strokeStyle = '#1d3557';
+        ctx.fillStyle = pulsoNota[idx] > 0 ? '#fde68a' : (yaTocada ? '#fbcfe8' : '#ffffff');
+        ctx.strokeStyle = '#332742';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, radio, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#1d3557';
+        ctx.fillStyle = '#332742';
         ctx.font = 'bold 9.5px Fredoka, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1760,7 +1888,7 @@ function iniciarLoopJuego() {
         n.y += n.vy;
         n.vida--;
         ctx.globalAlpha = Math.max(0, n.vida / 34);
-        ctx.fillStyle = '#1d3557';
+        ctx.fillStyle = '#332742';
         ctx.font = 'bold 13px Fredoka, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(n.texto, n.x, n.y);
@@ -1782,8 +1910,8 @@ function iniciarLoopJuego() {
       ctx.lineTo(0, 0);
       ctx.stroke();
 
-      ctx.fillStyle = '#ff595e';
-      ctx.strokeStyle = '#1d3557';
+      ctx.fillStyle = '#f472b6';
+      ctx.strokeStyle = '#332742';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
@@ -1823,6 +1951,7 @@ function precargarGaleriaGregorio() {
   FOTOS_GREGORIO_GALERIA.forEach(item => {
     if (!imagenesGaleriaCargadas[item.id]) {
       const img = new Image();
+      img.decoding = 'async';
       img.src = encodeURI(item.src);
       imagenesGaleriaCargadas[item.id] = img;
     }
@@ -1915,6 +2044,7 @@ function renderizarGaleriaGregorio() {
 function seleccionarFotoGregorioGaleria(id) {
   const encontrada = FOTOS_GREGORIO_GALERIA.find(f => f.id === id);
   if (!encontrada) return;
+  detenerNarracion();
   fotoGregorioSeleccionadaId = encontrada.id;
   imagenGregorioCamara = imagenesGaleriaCargadas[encontrada.id];
   reproducirSonidoBurbuja(false);
@@ -2027,20 +2157,20 @@ function dibujarFondoCamaraOEscenario(ctx, width, height, video, permitirVideo =
 
   if (!videoDibujado) {
     const grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, '#caf0f8');
-    grad.addColorStop(0.68, '#fff3b0');
-    grad.addColorStop(0.68, '#b7e4c7');
-    grad.addColorStop(1, '#74c69d');
+    grad.addColorStop(0, '#e0f2fe');
+    grad.addColorStop(0.68, '#fef3c7');
+    grad.addColorStop(0.68, '#dcfce7');
+    grad.addColorStop(1, '#86efac');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    ctx.fillStyle = 'rgba(255, 190, 11, 0.85)';
+    ctx.fillStyle = 'rgba(252, 211, 77, 0.9)';
     ctx.beginPath();
     ctx.arc(54, 52, 24, 0, Math.PI * 2);
     ctx.fill();
 
     const activa = obtenerEmocionCamaraActiva();
-    ctx.fillStyle = '#1d3557';
+    ctx.fillStyle = '#332742';
     ctx.font = 'bold 14px Fredoka, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(activa.guia, width / 2, 26);
@@ -2145,6 +2275,8 @@ document.addEventListener('DOMContentLoaded', function () {
       irA('pantalla-menu');
     });
   }
+  precargarAudiosYImagenes();
+  desbloquearAudioEnPrimerToque();
   configurarZonaTactilCaminito();
   activarSonidoEnBotones();
   activarBloqueosMovilYCopia();
