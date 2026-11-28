@@ -28,11 +28,11 @@
             type="button"
             class="btn-audio-inicio"
             data-audio-btn
-            data-texto-normal="🔊 Escucha a Gregorio"
-            data-texto-pausar="⏸ Pausar audio"
+            data-texto-normal="🔊 Toca acá para escuchar a Gregorio"
+            data-texto-pausar="⏸ Pausar voz de Gregorio"
             onclick="reproducirAudioInicio(this)"
           >
-            🔊 Escucha a Gregorio
+            🔊 Toca acá para escuchar a Gregorio
           </button>
 
           <button type="button" id="btn-comenzar" class="btn-empezar-estilo" onclick="irA('pantalla-menu')">
@@ -46,7 +46,7 @@
       </div>
     </section>
 
-    <!-- 2. MENÚ ÚNICO (3 opciones esenciales) -->
+    <!-- 2. MENÚ ÚNICO -->
     <section id="pantalla-menu" class="pantalla seccion-menu">
       <div class="barra-sonido-superior">
         <button
@@ -81,7 +81,7 @@
 
         <button type="button" class="tarjeta-menu-opcion opcion-juegos" onclick="abrirPantallaVideojuegos()">
           <span class="icono-opcion">🕹️</span>
-          <span class="texto-opcion">Juegos para las emociones</span>
+          <span class="texto-opcion">Juegos para regular tus emociones</span>
         </button>
 
         <button type="button" class="tarjeta-menu-opcion opcion-fotos" onclick="abrirPantallaCamara()">
@@ -149,8 +149,16 @@
       <div class="header-bosque">
         <div class="fila-superior-dedos">
           <span id="badge-emocion" class="pildora-emocion-clara">TRISTE</span>
-          <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirInstruccionDedos(this)" title="Escuchar a Gregorio">
-            🔊
+          <button
+            type="button"
+            class="btn-audio-pill-intuitivo"
+            data-audio-btn
+            data-texto-normal="🔊 Toca acá para escuchar a Gregorio"
+            data-texto-pausar="⏸ Pausar voz de Gregorio"
+            onclick="reproducirInstruccionDedos(this)"
+            title="Toca acá para escuchar a Gregorio"
+          >
+            🔊 Toca acá para escuchar a Gregorio
           </button>
         </div>
         <h2 class="titulo-bosque-grande-claro">
@@ -190,8 +198,12 @@
       </button>
     </section>
 
-    <!-- 5. RITUAL ESTILO REPRODUCTOR PROPIO -->
-    <section id="pantalla-ritual" class="pantalla seccion-ritual pantalla-spotify">
+    <!-- 5. RITUAL ESTILO REPRODUCTOR -->
+    <section id="pantalla-ritual" class="pantalla seccion-ritual pantalla-spotify" data-emocion="alegre">
+      <div class="fila-meta-ritual">
+        <span class="pildora-ritual" id="badge-ritual-emocion">ALEGRE</span>
+      </div>
+
       <div class="caratula-elefante-grande">
         <img
           src="assets/images/Ritual 1 tristeza.jpg"
@@ -204,13 +216,9 @@
       </div>
 
       <div class="info-ritual-estilo-player">
-        <div class="fila-meta-ritual">
-          <span class="pildora-ritual" id="badge-ritual-emocion">TRISTE</span>
-          <span class="estado-audio-pill" id="estado-audio-futuro">En pausa</span>
-        </div>
         <h3 class="titulo-ritual-actual" id="titulo-ritual-actual">La caricia de Gregorio</h3>
         <p class="texto-guia-fisico-externo-claro" id="descripcion-ritual-fisico">
-          Palma hacia arriba y acaricia tu pulgar despacio desde la base hasta la punta.
+          Gregorio te aconseja: palma hacia arriba y acaricia tu pulgar despacio desde la base hasta la punta.
         </p>
       </div>
 
@@ -225,11 +233,15 @@
           </div>
         </div>
 
+        <p class="aviso-reproductor-intuitivo" id="etiqueta-accion-reproductor">
+          Toca acá para escuchar a Gregorio
+        </p>
+
         <div class="controles-player-fila">
           <button type="button" class="btn-control-player" onclick="retrocederAudio()" title="Retroceder 5 segundos">
             ⏮
           </button>
-          <button type="button" id="btn-play" class="btn-play-verde-claro" onclick="toggleAudioPropio()" title="Reproducir o pausar">
+          <button type="button" id="btn-play" class="btn-play-verde-claro" onclick="toggleAudioPropio()" title="Toca acá para escuchar a Gregorio">
             ▶
           </button>
           <button type="button" class="btn-control-player" onclick="adelantarAudio()" title="Adelantar 5 segundos">
@@ -241,7 +253,7 @@
         </div>
       </div>
 
-      <audio id="mi-audio-gregorio" preload="auto"></audio>
+      <audio id="mi-audio-gregorio" preload="auto" playsinline></audio>
 
       <button type="button" class="btn-volver-unico" onclick="irA('pantalla-menu')">
         ⬅ Volver
@@ -251,7 +263,7 @@
     <!-- 6. JUEGOS PARA LAS EMOCIONES -->
     <section id="pantalla-videojuegos" class="pantalla seccion-juegos">
       <div id="tarjeta-intro-juegos" class="tarjeta-intro-seccion oculto">
-        <h3 class="titulo-intro-seccion">Juegos para las emociones</h3>
+        <h3 class="titulo-intro-seccion">Juegos para regular tus emociones</h3>
         <img
           src="assets/images/Gregorio consejo juegos.jpg"
           alt="Gregorio dando consejos de juegos"
@@ -260,11 +272,19 @@
           onerror="this.src='assets/images/Gregorio feliz.png'"
         >
         <p class="texto-intro-seccion">
-          ¡Juguemos según tu emoción y escuchemos los sonidos de cada actividad!
+          <strong>Gregorio te aconseja:</strong> ¡Juguemos según tu emoción y escuchemos los sonidos de cada actividad!
         </p>
         <div class="acciones-intro-seccion">
-          <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirIntroJuegos(this)" title="Escuchar a Gregorio">
-            🔊
+          <button
+            type="button"
+            class="btn-audio-pill-intuitivo"
+            data-audio-btn
+            data-texto-normal="🔊 Toca acá para escuchar a Gregorio"
+            data-texto-pausar="⏸ Pausar voz de Gregorio"
+            onclick="reproducirIntroJuegos(this)"
+            title="Toca acá para escuchar a Gregorio"
+          >
+            🔊 Toca acá para escuchar a Gregorio
           </button>
           <button type="button" class="btn-empezar-estilo" onclick="ocultarIntroJuegos()">
             ¡Vamos a jugar!
@@ -280,20 +300,28 @@
           </div>
           <span class="porcentaje-mision" id="texto-porcentaje-mision">0%</span>
         </div>
-        <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirAudioJuegoActual(this)" title="Escuchar a Gregorio">
+        <button
+          type="button"
+          class="btn-audio-mini"
+          data-audio-btn
+          data-texto-normal="🔊"
+          data-texto-pausar="⏸"
+          onclick="reproducirAudioJuegoActual(this)"
+          title="Toca acá para escuchar a Gregorio"
+        >
           🔊
         </button>
         <button type="button" class="btn-ayuda-mini" onclick="mostrarAyudaPantalla('juegos')" title="Guía">?</button>
       </div>
 
       <p class="instruccion-juego-destacada" id="guia-juego-dedos">
-        Haz un masaje suave con crema alrededor de su carita y cuerpo.
+        Desliza para hacer un masaje suave con crema.
       </p>
 
       <div class="marco-visor-arcade">
         <canvas id="canvas-juego-dedos" width="325" height="310"></canvas>
         <div class="burbuja-arcade-mensaje" id="mensaje-pou-gregorio">
-          Cuando estás triste puedes hacer un masaje suave con crema.
+          Gregorio te aconseja: cuando estás triste puedes hacer un masaje con crema.
         </div>
       </div>
 
@@ -337,11 +365,19 @@
           onerror="this.src='assets/images/Gregorio feliz.png'"
         >
         <p class="texto-intro-seccion">
-          ¡Abre la cámara, imita las caritas de Gregorio y tómate una foto!
+          <strong>Gregorio te aconseja:</strong> ¡Abre la cámara, imita las caritas de Gregorio y tómate una foto!
         </p>
         <div class="acciones-intro-seccion">
-          <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirIntroFotos(this)" title="Escuchar a Gregorio">
-            🔊
+          <button
+            type="button"
+            class="btn-audio-pill-intuitivo"
+            data-audio-btn
+            data-texto-normal="🔊 Toca acá para escuchar a Gregorio"
+            data-texto-pausar="⏸ Pausar voz de Gregorio"
+            onclick="reproducirIntroFotos(this)"
+            title="Toca acá para escuchar a Gregorio"
+          >
+            🔊 Toca acá para escuchar a Gregorio
           </button>
           <button type="button" class="btn-empezar-estilo" onclick="ocultarIntroFotos()">
             ¡Abrir cámara!
@@ -350,8 +386,16 @@
       </div>
 
       <div class="fila-superior-camara">
-        <p class="estado-camara" id="estado-camara-texto">Sonríe con alegría y tómate una foto</p>
-        <button type="button" class="btn-audio-mini" data-audio-btn onclick="reproducirAudioFotoActual(this)" title="Escuchar a Gregorio">
+        <p class="estado-camara" id="estado-camara-texto">Gregorio te aconseja: sonríe con alegría y tómate una foto</p>
+        <button
+          type="button"
+          class="btn-audio-mini"
+          data-audio-btn
+          data-texto-normal="🔊"
+          data-texto-pausar="⏸"
+          onclick="reproducirAudioFotoActual(this)"
+          title="Toca acá para escuchar a Gregorio"
+        >
           🔊
         </button>
       </div>
@@ -359,11 +403,6 @@
       <div class="visor-camara-marco">
         <video id="video-camara-elefante" autoplay playsinline muted></video>
         <canvas id="canvas-camara-elefante" width="325" height="295"></canvas>
-
-        <div id="circulo-guia-gregorio" class="circulo-guia-gregorio grande" onclick="alternarTamanoGuiaGregorio()" title="Toca para cambiar tamaño">
-          <img id="img-guia-gregorio-circulo" src="assets/images/Gregorio feliz.png" alt="Gregorio para imitar" draggable="false">
-          <span id="etiqueta-guia-gregorio" class="etiqueta-guia-gregorio">ALEGRE</span>
-        </div>
 
         <div id="panel-foto-capturada" class="panel-foto-capturada oculto">
           <div class="marco-foto-con-logo">
@@ -374,10 +413,6 @@
               draggable="false"
               onclick="descargarFotoElefante()"
             >
-            <div id="logo-gregorio-foto-capturada" class="circulo-guia-gregorio grande logo-en-captura">
-              <img id="img-logo-foto-capturada" src="assets/images/Gregorio feliz.png" alt="Gregorio" draggable="false">
-              <span id="etiqueta-logo-foto-capturada" class="etiqueta-guia-gregorio">ALEGRE</span>
-            </div>
           </div>
 
           <div class="acciones-foto-tomada">
@@ -396,7 +431,7 @@
       </button>
     </section>
 
-    <!-- Reproductor para narraciones y recomendaciones -->
+    <!-- Reproductor para narraciones -->
     <audio id="audio-narracion-gregorio" preload="auto" playsinline></audio>
 
     <!-- MODAL DE MEDIACIÓN PARA ADULTOS -->
@@ -409,8 +444,10 @@
               type="button"
               class="btn-audio-mini"
               data-audio-btn
+              data-texto-normal="🔊"
+              data-texto-pausar="⏸"
               onclick="reproducirAudioMediacion(this)"
-              title="Escuchar a Gregorio"
+              title="Toca acá para escuchar a Gregorio"
             >
               🔊
             </button>
@@ -419,7 +456,7 @@
         </div>
         <div class="contenido-ficha">
           <p id="texto-mediacion-guion">
-            Para usar esta aplicación necesitas la ayuda de un adulto. Puedes buscar a tu papá, a tu mamá o a alguna de tus profesoras. ¡Los científicos también necesitamos ayudantes!
+            Gregorio te aconseja: para usar esta aplicación necesitas la ayuda de un adulto. Puedes buscar a tu papá, a tu mamá o a alguna de tus profesoras. ¡Los científicos también necesitamos ayudantes!
           </p>
         </div>
       </div>
@@ -440,7 +477,7 @@
             <ol id="ficha-pasos"></ol>
           </div>
           <div class="bloque-ficha">
-            <strong>Lo que dice Gregorio:</strong>
+            <strong>Gregorio te aconseja:</strong>
             <p class="guion-texto" id="ficha-guion"></p>
           </div>
           <div class="bloque-ficha">
